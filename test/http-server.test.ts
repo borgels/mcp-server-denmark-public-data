@@ -3,7 +3,7 @@ import { request as httpRequest } from 'node:http';
 import { type AddressInfo, connect, createServer as createNetServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ExampleClient } from '../src/example/client.js';
+import { DkdataClient } from '../src/dkdata/client.js';
 import { createServer } from '../src/server.js';
 import type { HttpConfig } from '../src/transports/http-helpers.js';
 import { type RunningHttpServer, startHttpServer } from '../src/transports/http-server.js';
@@ -49,9 +49,8 @@ const mcpHeaders = {
 };
 
 function fakeMcpServer() {
-  const client = new ExampleClient({
-    apiKey: 'test',
-    baseUrl: 'https://api.vendor.test',
+  const client = new DkdataClient({
+    credentialEnv: {},
     fetchImpl: async () => {
       throw new Error('network access is not allowed in tests');
     },
@@ -289,7 +288,7 @@ describe('HTTP transport entry point', () => {
     return new Promise((resolve, reject) => {
       const childEnv: NodeJS.ProcessEnv = { ...process.env };
       for (const name of Object.keys(childEnv)) {
-        if (name.startsWith('MCP_') || name.startsWith('EXAMPLE_') || name === 'HOST' || name === 'PORT') {
+        if (name.startsWith('MCP_') || name.startsWith('DKDATA_') || name === 'HOST' || name === 'PORT') {
           delete childEnv[name];
         }
       }
@@ -315,10 +314,9 @@ describe('HTTP transport entry point', () => {
     [{ MCP_ALLOW_ANY_ORIGIN: 'true' }, /MCP_ALLOW_ANY_ORIGIN/],
     [{ MCP_HTTP_TOKEN: 'too-short' }, /at least 32/],
     [{ PORT: 'abc' }, /PORT/],
-    [{ EXAMPLE_TIMEOUT_MS: 'abc' }, /EXAMPLE_TIMEOUT_MS/],
-    [{ EXAMPLE_ENABLE_WRITES: 'maybe' }, /EXAMPLE_ENABLE_WRITES/],
-    [{ EXAMPLE_DISABLED_TOOLS: 'no_such_tool' }, /EXAMPLE_DISABLED_TOOLS/],
-    [{ EXAMPLE_BASE_URL: 'http://api.vendor.test' }, /https:\/\//],
+    [{ DKDATA_TIMEOUT_MS: 'abc' }, /DKDATA_TIMEOUT_MS/],
+    [{ DKDATA_ENABLE_WRITES: 'maybe' }, /DKDATA_ENABLE_WRITES/],
+    [{ DKDATA_DISABLED_TOOLS: 'no_such_tool' }, /DKDATA_DISABLED_TOOLS/],
   ])('refuses to start with %o', async (env, message) => {
     const result = await runEntry(env);
     expect(result.code).toBe(1);
