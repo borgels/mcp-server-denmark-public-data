@@ -1,4 +1,5 @@
 // Small helpers shared by the sources: clean text from a register, dates, and settled parts of a combined answer.
+import { z } from 'zod/v4';
 import { nestedFailureText } from '../errors.js';
 
 /** Text from a source as one clean line: no control characters, single spaces, at most `max` characters. */
@@ -68,3 +69,14 @@ export function daysBetween(from: string, to: string): number {
 export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
+
+/** True when `value` is YYYY-MM-DD and that day exists in the calendar (2026-02-30 does not). */
+export function isCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return date.toISOString().slice(0, 10) === value;
+}
+
+/** A date input: YYYY-MM-DD, and a day that exists. */
+export const calendarDate = () => z.string().refine(isCalendarDate, 'A date that exists, as YYYY-MM-DD.');

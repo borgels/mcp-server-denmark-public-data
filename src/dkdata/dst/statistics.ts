@@ -169,12 +169,12 @@ function valueAt(stat: JsonStat, codes: Record<string, string>): number | null {
 
 export class PeriodNotPublishedError extends Error {
   constructor(period: string, periods: string[]) {
-    const latest = periods[periods.length - 1];
+    // The periods come from Statistics Denmark, so the text names only the period the caller asked for.
     const first = periods[0];
     super(
       first && period < first
-        ? `The index starts in ${first}; ${period} is earlier.`
-        : `${period} is not published yet. The latest published period is ${latest ?? 'unknown'}.`,
+        ? `${period} is before the index starts. Choose a later period.`
+        : `${period} is not published yet. Choose an earlier period, or read the table with dkdata_statistics_get to see the latest.`,
     );
     this.name = 'PeriodNotPublishedError';
   }

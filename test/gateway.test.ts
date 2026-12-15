@@ -264,7 +264,7 @@ describe('the host’s policy', () => {
     const { gw } = gateway({ 'GET /v1/tables': { body: [{ id: 'PRIS01', text: 'Forbrugerprisindeks' }] } });
     const result = await gw.callTool('statistics_find', { text: 'forbrugerpris' });
     const [summary, data, ...rest] = result.content[0]!.text.split('\n\n');
-    expect(summary).toBe('Tables found.');
+    expect(summary).toMatch(/^Tables found\. Names, titles and descriptions in the answer come from public registers/);
     expect(rest).toEqual([]);
     expect(data).toBe(JSON.stringify(result.structuredContent));
   });

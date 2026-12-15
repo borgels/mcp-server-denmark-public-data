@@ -3,7 +3,7 @@
 // digits, spaces and hyphens before they go into the expert query.
 import { z } from 'zod/v4';
 import type { UpstreamClient } from '../client.js';
-import { clean, isoDate, todayInDenmark } from '../common.js';
+import { calendarDate, clean, isoDate, todayInDenmark } from '../common.js';
 
 export const TED_SOURCE = 'Kilde: TED (Tenders Electronic Daily), Den Europæiske Unions Publikationskontor';
 const SEARCH_PATH = '/v3/notices/search';
@@ -18,10 +18,10 @@ const ALPHA2: Readonly<Record<string, string>> = {
   CH: 'CHE', GB: 'GBR',
 };
 
-const isoDateInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date as YYYY-MM-DD.');
+const isoDateInput = calendarDate();
 
 export const tendersInputShape = {
-  text: z.string().trim().max(100).optional().describe('Words that must occur in the notice, e.g. "rengøring" or "vinduespudsning".'),
+  text: z.string().trim().max(100).optional().describe('Words that must all occur in the notice (anywhere in it), e.g. "rengøring" or "vinduespudsning skoler". At most 8 words.'),
   cpv: z
     .array(z.string().trim().regex(/^\d{8}(-\d)?$/, 'A CPV code has 8 digits.'))
     .max(20)
@@ -74,16 +74,10 @@ export const tenderOutputShape = {
   contractNature: z.string().nullable(),
   description: z.string().nullable(),
   lotTitles: z.array(z.string()),
-  awards: z.array(
-    z.strictObject({
-      winner: z.string().nullable(),
-      winnerId: z.string().nullable(),
-      winnerCountry: z.string().nullable(),
-      value: z.string().nullable(),
-      currency: z.string().nullable(),
-      contractDate: z.string().nullable(),
-    }),
-  ),
+  winnerIds: z.array(z.string()).describe('The winners\' identifiers (such as CVR numbers), as TED lists them. TED does not pair them with `winners`, so the order says nothing.'),
+  winnerCountries: z.array(z.string()).describe('The winners\' countries, as TED lists them (not paired with `winners`).'),
+  tenderValues: z.array(z.strictObject({ value: z.string(), currency: z.string().nullable() })).describe('The values of the winning tenders, decimal strings, as TED lists them (not paired with `winners`). The currency is given only when TED gives one for all of them.'),
+  contractDates: z.array(z.string()).describe('Dates the contracts were concluded, as TED lists them (not paired with `winners`).'),
   source: z.string(),
 };
 
@@ -117,7 +111,7 @@ export function tendersQuery(input: z.infer<z.ZodObject<typeof tendersInputShape
   if (!country) throw new Error('Unknown country code. Use an ISO code such as DNK or DK.');
   const parts = [`buyer-country=${country}`];
   const words = input.text ? safeWords(input.text) : '';
-  if (words) parts.push(`FT~("${words}")`);
+  for (const word of words ? words.split(' ').slice(0, 8) : []) parts.push(`FT~("${word}")`);
   if (input.cpv?.length) parts.push(`classification-cpv IN (${input.cpv.map(c => c.slice(0, 8)).join(' ')})`);
   if (input.region) parts.push(`place-of-performance IN (${input.region.toUpperCase()})`);
   if (input.publishedFrom) parts.push(`publication-date>=${compact(input.publishedFrom)}`);
@@ -227,20 +221,13 @@ export async function getTender(client: UpstreamClient, input: { publicationNumb
   });
   const raw = Array.isArray(answer?.notices) ? (answer.notices[0] as Record<string, unknown> | undefined) : undefined;
   if (!raw || typeof raw !== 'object') throw new TenderNotFoundError();
-  const winners = inLanguage(raw['winner-name']);
-  const ids = inLanguage(raw['winner-identifier']);
-  const countries = inLanguage(raw['winner-country']);
-  const values = inLanguage(raw['tender-value']);
-  const currencies = inLanguage(raw['tender-value-cur']);
-  const dates = inLanguage(raw['contract-conclusion-date']);
-  const awards = winners.slice(0, 50).map((winner, i) => ({
-    winner,
-    winnerId: ids[i] ?? null,
-    winnerCountry: countries[i] ?? null,
-    value: decimalString(values[i]),
-    currency: currencies[i] ?? currencies[0] ?? null,
-    contractDate: isoDate(dates[i] ?? null),
-  }));
+  const currencies = unique(inLanguage(raw['tender-value-cur']), 5);
+  const currency = currencies.length === 1 ? (currencies[0] ?? null) : null;
+  const tenderValues = inLanguage(raw['tender-value'])
+    .slice(0, 50)
+    .map(value => decimalString(value))
+    .filter((value): value is string => value !== null)
+    .map(value => ({ value, currency }));
   return {
     ...toNotice(raw, today),
     noticeType: first(raw['notice-type']),
@@ -248,7 +235,10 @@ export async function getTender(client: UpstreamClient, input: { publicationNumb
     contractNature: first(raw['contract-nature-main-proc']),
     description: first(raw['description-proc']) ?? first(raw['description-lot']),
     lotTitles: unique(inLanguage(raw['title-lot']), 30),
-    awards,
+    winnerIds: unique(inLanguage(raw['winner-identifier']), 50),
+    winnerCountries: unique(inLanguage(raw['winner-country']), 50),
+    tenderValues,
+    contractDates: unique(inLanguage(raw['contract-conclusion-date']).map(isoDate).filter((d): d is string => d !== null), 50),
     source: TED_SOURCE,
   };
 }

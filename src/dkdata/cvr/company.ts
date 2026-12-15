@@ -7,7 +7,7 @@
 // Datafordeler has no owners or management, and this server reads none.
 import { z } from 'zod/v4';
 import type { UpstreamClient } from '../client.js';
-import { clean, intOrNull, isoDate, nodes, settled, textOrNull } from '../common.js';
+import { clean, intOrNull, isoDate, nodes, settled, textOrNull, todayInDenmark } from '../common.js';
 
 export const CVR_SERVICE = 'CVR/v2';
 export const CVR_SOURCE = 'Kilde: CVR, Erhvervsstyrelsen, via Datafordeleren';
@@ -91,7 +91,7 @@ const ADDRESSES = `query ($ids: [String!]!, $t: DafDateTime!) {
     nodes {
       CVREnhedsId AdresseringAnvendelse CVRAdresse_vejnavn CVRAdresse_husnummerFra CVRAdresse_husnummerTil
       CVRAdresse_etagebetegnelse CVRAdresse_doerbetegnelse CVRAdresse_postboks CVRAdresse_postnummer
-      CVRAdresse_postdistrikt CVRAdresse_adresseFritekst CVRAdresse_kommunenavn coNavn
+      CVRAdresse_postdistrikt CVRAdresse_adresseFritekst CVRAdresse_kommunenavn
     }
   }
 }`;
@@ -142,9 +142,8 @@ export function formatCvrAddress(node: unknown): string {
   const unit = [floor ? `${floor}.` : '', door ? `${door}.` : ''].filter(Boolean).join(' ');
   const boxNumber = clean(a.CVRAdresse_postboks, 10);
   const box = boxNumber ? `Postboks ${boxNumber}` : '';
-  const co = clean(a.coNavn, 100);
   const place = [clean(a.CVRAdresse_postnummer, 10), clean(a.CVRAdresse_postdistrikt, 80)].filter(Boolean).join(' ');
-  const parts = street ? [co ? `c/o ${co}` : '', street, unit, box, place] : [clean(a.CVRAdresse_adresseFritekst, 200), box, place];
+  const parts = street ? [street, unit, box, place] : [clean(a.CVRAdresse_adresseFritekst, 200), box, place];
   return parts.filter(Boolean).join(', ').slice(0, 300);
 }
 
@@ -197,7 +196,7 @@ export async function getCompany(
     throw new Error('Give either cvr or pNumber.');
   }
   const t = now.toISOString();
-  const today = t.slice(0, 10);
+  const today = todayInDenmark(now);
   let cvr: string | null;
   if (input.pNumber !== undefined) {
     const unit = nodes(await client.graphql(CVR_SERVICE, UNIT_BY_PNUMBER, { p: Number(input.pNumber), t }), 'CVR_Produktionsenhed')[0];

@@ -30,7 +30,7 @@ const TED_NOTICE = {
 describe('TED', () => {
   it('builds the expert query from checked parts only', () => {
     expect(tendersQuery({ text: 'rengøring") OR (x', cpv: ['90910000-9'], region: 'dk01' }, '2026-12-15')).toBe(
-      'buyer-country=DNK AND FT~("rengøring OR x") AND classification-cpv IN (90910000) AND place-of-performance IN (DK01) AND ' +
+      'buyer-country=DNK AND FT~("rengøring") AND FT~("OR") AND FT~("x") AND classification-cpv IN (90910000) AND place-of-performance IN (DK01) AND ' +
         'notice-type IN (cn-standard cn-social cn-desg) AND (deadline-receipt-tender-date-lot>=20261215 OR deadline-receipt-request-date-lot>=20261215) ' +
         'SORT BY publication-number DESC',
     );
@@ -76,12 +76,16 @@ describe('TED', () => {
     });
   });
 
-  it('gives one notice with its awards, and says when there is none', async () => {
+  it('gives one notice with the award lists as TED gives them, never paired by position', async () => {
     const { gw } = gateway({ 'POST /v3/notices/search': { body: { notices: [TED_NOTICE], totalNoticeCount: 1 } } });
     const result = await gw.callTool('tender', { publicationNumber: '832597-2026' });
     expect(result.structuredContent).toMatchObject({
       description: 'Ruter i kommunen.',
-      awards: [{ winner: 'Vognmand A/S', winnerId: '12345674', winnerCountry: 'DNK', value: '234200.00', currency: 'DKK', contractDate: '2026-09-10' }],
+      winners: ['Vognmand A/S'],
+      winnerIds: ['12345674'],
+      winnerCountries: ['DNK'],
+      tenderValues: [{ value: '234200.00', currency: 'DKK' }],
+      contractDates: ['2026-09-10'],
     });
     const empty = gateway({ 'POST /v3/notices/search': { body: { notices: [], totalNoticeCount: 0 } } });
     expect((await empty.gw.callTool('tender', { publicationNumber: '1-2026' })).content[0]?.text).toBe(
@@ -160,7 +164,9 @@ describe('Statistics Denmark', () => {
   it('says which period is the latest when one is not published yet', async () => {
     const { gw } = gateway({ 'GET /v1/tableinfo/PRIS04': { body: PRIS04_INFO } });
     const result = await gw.callTool('index_adjust', { amount: 100, index: 'nettoprisindeks', from: '2025-10', to: '2027-01' });
-    expect(result.content[0]?.text).toBe('2027M01 is not published yet. The latest published period is 2026M11.');
+    expect(result.content[0]?.text).toBe(
+      '2027M01 is not published yet. Choose an earlier period, or read the table with dkdata_statistics_get to see the latest.',
+    );
   });
 
   it('reads periods and amounts without floating point', () => {
@@ -293,15 +299,15 @@ describe('Energi Data Service', () => {
     const { gw } = gateway({
       'GET /dataset/Elspotprices': (request: SeenRequest) => {
         asked.push(`Elspotprices ${request.query.get('start')} ${request.query.get('end')} ${request.query.get('filter')}`);
-        return { body: { records: [{ HourDK: '2025-09-30T23:00:00', PriceArea: 'DK2', SpotPriceDKK: 750, SpotPriceEUR: 100.5 }] } };
+        return { body: { records: [{ HourUTC: '2025-09-30T21:00:00', HourDK: '2025-09-30T23:00:00', PriceArea: 'DK2', SpotPriceDKK: 750, SpotPriceEUR: 100.5 }] } };
       },
       'GET /dataset/DayAheadPrices': (request: SeenRequest) => {
         asked.push(`DayAheadPrices ${request.query.get('start')} ${request.query.get('end')}`);
         return {
           body: {
             records: [
-              { TimeDK: '2025-10-01T00:00:00', DayAheadPriceDKK: 1000, DayAheadPriceEUR: 134 },
-              { TimeDK: '2025-10-01T00:15:00', DayAheadPriceDKK: 1200, DayAheadPriceEUR: 160.8 },
+              { TimeUTC: '2025-09-30T22:00:00', TimeDK: '2025-10-01T00:00:00', DayAheadPriceDKK: 1000, DayAheadPriceEUR: 134 },
+              { TimeUTC: '2025-09-30T22:15:00', TimeDK: '2025-10-01T00:15:00', DayAheadPriceDKK: 1200, DayAheadPriceEUR: 160.8 },
             ],
           },
         };
@@ -326,9 +332,9 @@ describe('Energi Data Service', () => {
       'GET /dataset/CO2Emis': {
         body: {
           records: [
-            { Minutes5DK: '2026-12-14T00:00:00', CO2Emission: 250 },
-            { Minutes5DK: '2026-12-14T00:05:00', CO2Emission: 248 },
-            { Minutes5DK: '2026-12-14T01:00:00', CO2Emission: 200 },
+            { Minutes5UTC: '2026-12-13T23:00:00', Minutes5DK: '2026-12-14T00:00:00', CO2Emission: 250 },
+            { Minutes5UTC: '2026-12-13T23:05:00', Minutes5DK: '2026-12-14T00:05:00', CO2Emission: 248 },
+            { Minutes5UTC: '2026-12-14T00:00:00', Minutes5DK: '2026-12-14T01:00:00', CO2Emission: 200 },
           ],
         },
       },
@@ -344,10 +350,79 @@ describe('Energi Data Service', () => {
     });
   });
 
+  it('gives the night the clocks go back 25 hours, the two 02:00 hours apart', async () => {
+    // 25 October 2026: 02:00-03:00 Danish time comes twice, first in summer time (00:00 UTC), then in winter time (01:00 UTC).
+    const quarters: Array<Record<string, unknown>> = [];
+    for (let h = 0; h < 25; h += 1) {
+      for (let q = 0; q < 4; q += 1) {
+        const utc = new Date(Date.UTC(2026, 9, 24, 22 + h, q * 15));
+        const offset = utc < new Date(Date.UTC(2026, 9, 25, 1)) ? 2 : 1;
+        const dk = new Date(utc.getTime() + offset * 3_600_000);
+        quarters.push({ TimeUTC: utc.toISOString().slice(0, 19), TimeDK: dk.toISOString().slice(0, 19), DayAheadPriceDKK: h * 10, DayAheadPriceEUR: h });
+      }
+    }
+    const { gw } = gateway({
+      'GET /dataset/DayAheadPrices': (request: SeenRequest) => {
+        expect(request.query.get('sort')).toBe('TimeUTC asc');
+        return { body: { records: quarters } };
+      },
+      'GET /dataset/CO2Emis': {
+        body: {
+          records: [
+            { Minutes5UTC: '2026-10-25T00:00:00', Minutes5DK: '2026-10-25T02:00:00', CO2Emission: 100 },
+            { Minutes5UTC: '2026-10-25T01:00:00', Minutes5DK: '2026-10-25T02:00:00', CO2Emission: 300 },
+          ],
+        },
+      },
+    });
+    const prices = (await gw.callTool('electricity_prices', { area: 'DK1', from: '2026-10-24', to: '2026-10-26' })).structuredContent as {
+      prices: Array<{ time: string; timeUtc: string; dkkPerMwh: number }>;
+    };
+    const day = prices.prices.filter(p => p.time.startsWith('2026-10-25'));
+    expect(day).toHaveLength(25);
+    expect(day.filter(p => p.time === '2026-10-25T02:00:00')).toEqual([
+      { time: '2026-10-25T02:00:00', timeUtc: '2026-10-25T00:00:00', dkkPerMwh: 20, eurPerMwh: 2, dkkPerKwh: 0.02 },
+      { time: '2026-10-25T02:00:00', timeUtc: '2026-10-25T01:00:00', dkkPerMwh: 30, eurPerMwh: 3, dkkPerKwh: 0.03 },
+    ]);
+    const co2 = await gw.callTool('co2_emissions', { area: 'DK1', from: '2026-10-25', to: '2026-10-25' });
+    expect(co2.structuredContent).toMatchObject({
+      hours: [
+        { time: '2026-10-25T02:00:00', timeUtc: '2026-10-25T00:00:00', gramsPerKwh: 100 },
+        { time: '2026-10-25T02:00:00', timeUtc: '2026-10-25T01:00:00', gramsPerKwh: 300 },
+      ],
+      days: [{ date: '2026-10-25', gramsPerKwh: 200 }],
+    });
+  });
+
   it('refuses more than 31 days', async () => {
     const { gw } = gateway({});
     expect((await gw.callTool('co2_emissions', { area: 'DK1', from: '2026-01-01', to: '2026-03-01' })).content[0]?.text).toBe(
       'At most 31 days at a time.',
     );
+  });
+});
+
+describe('dates', () => {
+  it('refuses a day that does not exist in the calendar, before anything is asked', async () => {
+    const { gw, fetchImpl } = gateway({});
+    const calls: Array<[string, Record<string, string>]> = [
+      ['weather_history', { municipality: 'Vejle', from: '2026-02-30', to: '2026-03-02' }],
+      ['electricity_prices', { area: 'DK1', from: '2026-04-31', to: '2026-05-01' }],
+      ['co2_emissions', { area: 'DK1', from: '2026-01-01', to: '2026-13-01' }],
+      ['tenders', { publishedFrom: '2025-02-29' }],
+      ['tenders', { deadlineFrom: '2026-1-5' }],
+    ];
+    for (const [tool, input] of calls) {
+      const result = await gw.callTool(tool, input);
+      expect(result.isError, tool).toBe(true);
+      expect(result.content[0]?.text, tool).toMatch(/A date that exists, as YYYY-MM-DD/);
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('accepts a leap day', async () => {
+    const { isCalendarDate } = await import('../src/dkdata/common.js');
+    expect(isCalendarDate('2028-02-29')).toBe(true);
+    expect(isCalendarDate('2026-02-29')).toBe(false);
   });
 });

@@ -151,14 +151,29 @@ describe('dkdata_company', () => {
   });
 });
 
+describe('no people', () => {
+  it('never shows a c/o name, which is often a person, and never asks for one', async () => {
+    const { gw, fetchImpl } = gateway(
+      routes({
+        'graphql CVR_Adressering': gql('CVR_Adressering', [
+          { CVREnhedsId: COMPANY_ID, AdresseringAnvendelse: 'BELIGGENHEDSADRESSE', coNavn: 'Hanne Testesen', CVRAdresse_vejnavn: 'Eksempelvej', CVRAdresse_husnummerFra: '12', CVRAdresse_postnummer: '8000', CVRAdresse_postdistrikt: 'Aarhus C' },
+          { CVREnhedsId: COMPANY_ID, AdresseringAnvendelse: 'POSTADRESSE', coNavn: 'Hanne Testesen', CVRAdresse_postboks: '40', CVRAdresse_postnummer: '8100', CVRAdresse_postdistrikt: 'Aarhus C' },
+        ]),
+      }),
+    );
+    const result = await gw.callTool('company', { cvr: CVR });
+    expect(result.structuredContent).toMatchObject({ address: 'Eksempelvej 12, 8000 Aarhus C', postalAddress: 'Postboks 40, 8100 Aarhus C' });
+    expect(JSON.stringify(result)).not.toMatch(/Testesen|c\/o/);
+    for (const [, init] of fetchImpl.mock.calls) expect(String(init?.body)).not.toContain('coNavn');
+  });
+});
+
 describe('the parts of the answer', () => {
   it('writes the address as on a letter', () => {
     expect(
       formatCvrAddress({ CVRAdresse_vejnavn: 'Søndergade', CVRAdresse_husnummerFra: '12B', CVRAdresse_etagebetegnelse: '2', CVRAdresse_doerbetegnelse: 'th', CVRAdresse_postnummer: '7100', CVRAdresse_postdistrikt: 'Vejle' }),
     ).toBe('Søndergade 12B, 2. th., 7100 Vejle');
-    expect(formatCvrAddress({ CVRAdresse_vejnavn: 'Vej', CVRAdresse_husnummerFra: '2', CVRAdresse_husnummerTil: '6', coNavn: 'Revisor A/S' })).toBe(
-      'c/o Revisor A/S, Vej 2-6',
-    );
+    expect(formatCvrAddress({ CVRAdresse_vejnavn: 'Vej', CVRAdresse_husnummerFra: '2', CVRAdresse_husnummerTil: '6' })).toBe('Vej 2-6');
   });
 
   it('names closures in plain words', () => {

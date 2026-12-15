@@ -3,7 +3,7 @@
 // HARMONIE DINI model through DMI's forecast EDR service).
 import { z } from 'zod/v4';
 import type { UpstreamClient } from '../client.js';
-import { addDays, daysBetween, isoDate, numberOrNull, round, todayInDenmark } from '../common.js';
+import { addDays, calendarDate, daysBetween, isoDate, numberOrNull, round, todayInDenmark } from '../common.js';
 import { findMunicipality, nearestMunicipality, type Municipality } from '../municipalities.js';
 
 export const DMI_CLIMATE_SOURCE = 'Kilde: DMI, klimadata (kommuneværdier)';
@@ -32,8 +32,8 @@ const place = {
 
 export const weatherHistoryInputShape = {
   ...place,
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('First day, YYYY-MM-DD.'),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Last day, YYYY-MM-DD (at most 366 days after `from`).'),
+  from: calendarDate().describe('First day, YYYY-MM-DD.'),
+  to: calendarDate().describe('Last day, YYYY-MM-DD (at most 366 days after `from`).'),
   rainThresholdMm: z.number().min(0.1).max(100).optional().describe('A day counts as a rain day at this much precipitation or more (default 10 mm).'),
   windThresholdMs: z.number().min(1).max(50).optional().describe('A day counts as a windy day when the strongest 10-minute mean wind reaches this (default 10.8 m/s, strong breeze).'),
 };
