@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- `dkdata_address` and `dkdata_property` work again. Datafordeler no longer
+  answers DAR, MAT and VUR at `v1` (404); the tools now ask `DAR/v2`,
+  `BBR/v2`, `MAT/v2` and `VUR/v2`, the versions in operation, as
+  `dkdata_company` already asks `CVR/v2`. The queries are unchanged: every
+  field they read is in Datafordeler's published schemas.
+
 ## 0.1.0
 
 First version. Twelve read tools for Danish public data, from the template's

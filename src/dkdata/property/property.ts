@@ -19,8 +19,8 @@ import {
   WALL_MATERIAL,
 } from './codes.js';
 
-/** Datafordeler's GraphQL services and versions (Datafordeler, "GraphQL versioner", April 2026). */
-export const SERVICES = { DAR: 'DAR/v1', BBR: 'BBR/v2', MAT: 'MAT/v1', VUR: 'VUR/v1' } as const;
+/** Datafordeler's GraphQL services and versions. DAR, MAT and VUR no longer answer at v1 (404); v2 is in operation for all four, as for CVR (Datafordeler's list of service versions, December 2026). */
+export const SERVICES = { DAR: 'DAR/v2', BBR: 'BBR/v2', MAT: 'MAT/v2', VUR: 'VUR/v2' } as const;
 export const ADDRESS_SOURCE = 'Kilde: Danmarks Adresseregister (DAR), via Datafordeleren';
 export const PROPERTY_SOURCE =
   'Kilde: Danmarks Adresseregister (DAR), Bygnings- og Boligregistret (BBR), Matriklen og Ejendomsvurderingen, via Datafordeleren';

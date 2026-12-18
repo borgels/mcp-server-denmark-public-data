@@ -84,7 +84,7 @@ describe('dkdata_address', () => {
       source: 'Kilde: Danmarks Adresseregister (DAR), via Datafordeleren',
     });
     const url = new URL(String(fetchImpl.mock.calls[0]?.[0]));
-    expect(url.pathname).toBe('/DAR/v1');
+    expect(url.pathname).toBe('/DAR/v2');
   });
 
   it('tries again with a capital letter, and leaves out retired addresses', async () => {
@@ -134,6 +134,14 @@ describe('dkdata_property', () => {
       valuation: { year: 2024, propertyValue: '9800000.00', landValue: '1650000.00', currency: 'DKK', category: 'Erhverv', changed: '2026-03-01' },
       failures: [],
     });
+  });
+
+  it('asks the versions of DAR, BBR, MAT and VUR that Datafordeler has in operation', async () => {
+    // DAR, MAT and VUR answer 404 at v1: the services are v2, as CVR is.
+    const { gw, fetchImpl } = gateway(routes());
+    await gw.callTool('property', { addressId: ADDRESS_ID });
+    const paths = new Set(fetchImpl.mock.calls.map(call => new URL(String(call[0])).pathname));
+    expect([...paths].sort()).toEqual(['/BBR/v2', '/DAR/v2', '/MAT/v2', '/VUR/v2']);
   });
 
   it('takes an address as text when it gives exactly one', async () => {
