@@ -18,8 +18,8 @@ No authority offers an MCP server of its own for these sources (checked December
 | Tool | Everyday question | Source |
 |---|---|---|
 | `dkdata_company` | Is the company with this CVR number or P-number active? Its name, form, address, industry, employees, advertising protection and production units. | CVR via Datafordeler (`CVR/v2`) |
-| `dkdata_address` | What is the official spelling of this address, and which municipality is it in? | DAR via Datafordeler (`DAR/v1`) |
-| `dkdata_property` | What is at this address: buildings (use, year, areas, floors, roof, walls, heating), the parcel and the latest public valuation. | DAR, BBR (`BBR/v2`), Matriklen (`MAT/v1`), Ejendomsvurdering (`VUR/v1`) via Datafordeler |
+| `dkdata_address` | What is the official spelling of this address, and which municipality is it in? | DAR via Datafordeler (`DAR/v2`) |
+| `dkdata_property` | What is at this address: buildings (use, year, areas, floors, roof, walls, heating), the parcel and the latest public valuation. | DAR, BBR (`BBR/v2`), Matriklen (`MAT/v2`), Ejendomsvurdering (`VUR/v2`) via Datafordeler |
 | `dkdata_tenders` | Which open tenders (or contract awards) match these words, CPV codes, region and dates? | TED Search API v3 |
 | `dkdata_tender` | One notice: buyer, description, lots, deadline, value and winners (TED's lists of winners, their ids, values and dates as given, not paired). | TED Search API v3 |
 | `dkdata_index_adjust` | Adjust this amount by the net price, consumer price or construction cost index between two periods. | Statistics Denmark (PRIS04, PRIS01, BYG43) |
