@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- TED list results now include all deadline categories with available times, buyer organisation/touchpoint email, phone and website, procurement documents and submission links, procedure type and Danish notice PDF links. CPV codes remain codes because TED Search supplies no labels.
+- TED detail results add per-lot identifiers, titles, deadlines and links when the separate TED arrays have matching cardinality; ambiguous values remain available at notice level. Person-name fields are never requested.
+- Added `dkdata_national_tenders` using udbud.dk's anonymous public website search, including below-threshold notices, CPV labels and procurement plans.
+- Added live-shape fixtures and unit coverage for actionable tender data and national notices.
+
 ## 0.1.2
 
 - `dkdata_property` finds an address given as text again. The DAR, BBR and

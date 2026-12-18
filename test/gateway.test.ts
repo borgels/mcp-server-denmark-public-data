@@ -91,13 +91,14 @@ const upstream: typeof fetch = async (input, init) => {
 };
 
 describe('the tool list', () => {
-  it('has the twelve read tools, each with a fixed form and its requests', () => {
+  it('has the thirteen read tools, each with a fixed form and its requests', () => {
     expect(dkdataGatewayTools.map(t => t.name)).toEqual([
       'company',
       'address',
       'property',
       'tenders',
       'tender',
+      'national_tenders',
       'index_adjust',
       'statistics_find',
       'statistics_get',

@@ -1,0 +1,167 @@
+{
+  "resultatElementDtoList": [
+    {
+      "dataDa": {
+        "titel": "FOUNTAIN LAKE JETTY (FLJ) PROJECT – PRELIMINARY MARKET ENGAGEMENT",
+        "ordregiver": "Forsvaret og Forsvarsministeriets styrelser",
+        "ordregiverId": "ORG-16-28-71-80",
+        "ordregiverIdDatavasket": "16287180",
+        "publiceringsdato": "18-12-2026",
+        "cpvKode": "45000000",
+        "cpvTitel": "Bygge- og anlægsarbejder",
+        "formulartype": "Forventet indkøb",
+        "formulartypeKode": "preplanning",
+        "tidsfrister": [],
+        "alleOrdregivere": [
+          "Forsvaret og Forsvarsministeriets styrelser"
+        ],
+        "forventetOpstart": "1. kvartal 2027",
+        "anslaaetVaerdi": "500000000",
+        "anslaaetVaerdiValuta": "GBP",
+        "bkSubTypeKode": "DKE0",
+        "bkSubType": "Forventet indkøb",
+        "erAendring": false
+      },
+      "dataEn": {
+        "titel": "FOUNTAIN LAKE JETTY (FLJ) PROJECT – PRELIMINARY MARKET ENGAGEMENT",
+        "ordregiver": "Forsvaret og Forsvarsministeriets styrelser",
+        "ordregiverId": "ORG-16-28-71-80",
+        "ordregiverIdDatavasket": "16287180",
+        "publiceringsdato": "18-12-2026",
+        "cpvKode": "45000000",
+        "cpvTitel": "Construction work",
+        "formulartype": "Anticipated procurement",
+        "formulartypeKode": "preplanning",
+        "tidsfrister": [],
+        "alleOrdregivere": [
+          "Forsvaret og Forsvarsministeriets styrelser"
+        ],
+        "forventetOpstart": "1st quarter 2027",
+        "anslaaetVaerdi": "500000000",
+        "anslaaetVaerdiValuta": "GBP",
+        "bkSubTypeKode": "DKE0",
+        "bkSubType": "Anticipated procurement",
+        "erAendring": false
+      },
+      "noticeId": "5ebb6a75-a975-4480-921c-85461068c4a1",
+      "noticeVersion": "01",
+      "noticePublicationNumber": ""
+    },
+    {
+      "dataDa": {
+        "titel": "Integrated Inception Assessment for Danida Programmes in Somalia and South Sudan",
+        "ordregiver": "Red Barnet",
+        "ordregiverId": "63407216",
+        "ordregiverIdDatavasket": "63407216",
+        "publiceringsdato": "18-12-2026",
+        "cpvKode": "73000000",
+        "cpvTitel": "Forsknings- og udviklingsvirksomhed og hermed beslægtet konsulentvirksomhed",
+        "formulartype": "Konkurrencevilkår",
+        "formulartypeKode": "competition",
+        "tidsfrister": [
+          "2027-01-10T23:59:00+01:00"
+        ],
+        "alleOrdregivere": [
+          "Red Barnet"
+        ],
+        "anslaaetVaerdiValuta": "DKK",
+        "bkSubTypeKode": "DKE3",
+        "bkSubType": "Annoncering under tærskelværdien",
+        "erAendring": false
+      },
+      "dataEn": {
+        "titel": "Integrated Inception Assessment for Danida Programmes in Somalia and South Sudan",
+        "ordregiver": "Red Barnet",
+        "ordregiverId": "63407216",
+        "ordregiverIdDatavasket": "63407216",
+        "publiceringsdato": "18-12-2026",
+        "cpvKode": "73000000",
+        "cpvTitel": "Research and development services and related consultancy services",
+        "formulartype": "Competition",
+        "formulartypeKode": "competition",
+        "tidsfrister": [
+          "2027-01-10T23:59:00+01:00"
+        ],
+        "alleOrdregivere": [
+          "Red Barnet"
+        ],
+        "anslaaetVaerdiValuta": "DKK",
+        "bkSubTypeKode": "DKE3",
+        "bkSubType": "Below threshold contract notice",
+        "erAendring": false
+      },
+      "noticeId": "319cbb99-4766-4365-a442-75dedd9b0bfb",
+      "noticeVersion": "01",
+      "noticePublicationNumber": ""
+    },
+    {
+      "dataDa": {
+        "titel": "Tilbudsindhentning – Rådgivning til iværksættere i Rebild Kommune",
+        "ordregiver": "Rebild Kommune",
+        "ordregiverId": "29189463",
+        "ordregiverIdDatavasket": "29189463",
+        "publiceringsdato": "18-12-2026",
+        "cpvKode": "79411100",
+        "cpvTitel": "Rådgivning i forbindelse med virksomhedsudvikling",
+        "formulartype": "Konkurrencevilkår",
+        "formulartypeKode": "competition",
+        "tidsfrister": [
+          "2027-02-07T23:59:00+01:00"
+        ],
+        "alleOrdregivere": [
+          "Rebild Kommune"
+        ],
+        "anslaaetVaerdi": "675000",
+        "anslaaetVaerdiValuta": "DKK",
+        "bkSubTypeKode": "DKE3",
+        "bkSubType": "Annoncering under tærskelværdien",
+        "erAendring": false
+      },
+      "dataEn": {
+        "titel": "Tilbudsindhentning – Rådgivning til iværksættere i Rebild Kommune",
+        "ordregiver": "Rebild Kommune",
+        "ordregiverId": "29189463",
+        "ordregiverIdDatavasket": "29189463",
+        "publiceringsdato": "18-12-2026",
+        "cpvKode": "79411100",
+        "cpvTitel": "Business development consultancy services",
+        "formulartype": "Competition",
+        "formulartypeKode": "competition",
+        "tidsfrister": [
+          "2027-02-07T23:59:00+01:00"
+        ],
+        "alleOrdregivere": [
+          "Rebild Kommune"
+        ],
+        "anslaaetVaerdi": "675000",
+        "anslaaetVaerdiValuta": "DKK",
+        "bkSubTypeKode": "DKE3",
+        "bkSubType": "Below threshold contract notice",
+        "erAendring": false
+      },
+      "noticeId": "f97f8a4b-795a-4ec9-b938-11f8ae637c10",
+      "noticeVersion": "01",
+      "noticePublicationNumber": ""
+    }
+  ],
+  "soegningQueryDto": {
+    "pagineringDto": {
+      "maksElementer": 3,
+      "aktuelSide": 1,
+      "retning": "Desc",
+      "sorteringFelt": "PUBLIKATION_DATO"
+    },
+    "filterDto": {
+      "formularType": [],
+      "procedureType": [],
+      "myndighedType": [],
+      "smvVenligType": [],
+      "opgaveType": [],
+      "koeberCvr": [],
+      "cpvKoder": [],
+      "systemFilter": {}
+    },
+    "udbudStatusFilter": "AKTIV"
+  },
+  "totaltAntalResultater": 2523
+}

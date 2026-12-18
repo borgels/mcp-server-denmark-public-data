@@ -40,6 +40,13 @@ export const tendersInputShape = {
   limit: z.number().int().min(1).max(50).optional().describe('At most this many notices (default 20, newest first).'),
 };
 
+const deadlines = z.strictObject({
+  tenders: z.array(z.string()),
+  requestsToParticipate: z.array(z.string()),
+  questions: z.array(z.string()),
+  additionalInformation: z.array(z.string()),
+}).describe('All dates supplied by TED, including time and offset when unambiguously paired.');
+
 const notice = z.strictObject({
   publicationNumber: z.string(),
   title: z.string().nullable(),
@@ -52,7 +59,14 @@ const notice = z.strictObject({
   winners: z.array(z.string()).describe('Award notices: the winning companies.'),
   awardedValue: z.string().nullable().describe('Award notices: the total value, decimal string in `awardedCurrency`.'),
   awardedCurrency: z.string().nullable(),
-  cpv: z.array(z.string()),
+  buyerContact: z.strictObject({ emails: z.array(z.string()), phones: z.array(z.string()), websites: z.array(z.string()) })
+    .describe('Buyer organisation and touchpoint channels; independent lists, no person names.'),
+  deadlines,
+  documentsLinks: z.array(z.string()),
+  submissionLinks: z.array(z.string()),
+  procedureType: z.string().nullable(),
+  pdfLinkDa: z.string().nullable(),
+  cpv: z.array(z.string()).describe('CPV codes; TED Search supplies no labels.'),
   placeOfPerformance: z.array(z.string()),
   link: z.string(),
 });
@@ -70,10 +84,17 @@ export const tenderInputShape = {
 export const tenderOutputShape = {
   ...notice.shape,
   noticeType: z.string().nullable(),
-  procedureType: z.string().nullable(),
   contractNature: z.string().nullable(),
   description: z.string().nullable(),
   lotTitles: z.array(z.string()),
+  lots: z.array(z.strictObject({
+    id: z.string(),
+    title: z.string().nullable(),
+    deadlines,
+    documentsLinks: z.array(z.string()),
+    submissionLinks: z.array(z.string()),
+  })),
+  lotDataNote: z.string().describe('TED returns separate arrays. Lot fields are associated only when their cardinality matches the lot identifiers; otherwise consult the notice-level lists and original notice.'),
   winnerIds: z.array(z.string()).describe('The winners\' identifiers (such as CVR numbers), as TED lists them. TED does not pair them with `winners`, so the order says nothing.'),
   winnerCountries: z.array(z.string()).describe('The winners\' countries, as TED lists them (not paired with `winners`).'),
   tenderValues: z.array(z.strictObject({ value: z.string(), currency: z.string().nullable() })).describe('The values of the winning tenders, decimal strings, as TED lists them (not paired with `winners`). The currency is given only when TED gives one for all of them.'),
@@ -85,9 +106,14 @@ const LIST_FIELDS = [
   'publication-number', 'notice-type', 'publication-date', 'title-proc', 'buyer-name', 'buyer-city',
   'deadline-receipt-tender-date-lot', 'deadline-receipt-request-date-lot', 'estimated-value-proc', 'estimated-value-cur-proc',
   'classification-cpv', 'place-of-performance', 'winner-name', 'result-value-notice', 'result-value-cur-notice',
+  'document-url-lot', 'submission-url-lot', 'procedure-type', 'links',
+  'deadline-receipt-tender-time-lot', 'deadline-receipt-request-time-lot',
+  'deadline-date-lot', 'deadline-time-lot', 'deadline-receipt-answers-date-lot', 'deadline-receipt-answers-time-lot',
+  'organisation-email-buyer', 'organisation-tel-buyer', 'organisation-internet-address-buyer',
+  'touchpoint-email-buyer', 'touchpoint-tel-buyer', 'touchpoint-internet-address-buyer',
 ];
 const DETAIL_FIELDS = [
-  ...LIST_FIELDS, 'procedure-type', 'contract-nature-main-proc', 'description-proc', 'description-lot', 'title-lot',
+  ...LIST_FIELDS, 'identifier-lot', 'contract-nature-main-proc', 'description-proc', 'description-lot', 'title-lot',
   'winner-identifier', 'winner-country', 'tender-value', 'tender-value-cur', 'contract-conclusion-date',
 ];
 
@@ -163,6 +189,70 @@ function deadline(raw: Record<string, unknown>, today: string): string | null {
   return dates.find(d => d >= today) ?? dates[dates.length - 1] ?? null;
 }
 
+// Keep raw positions until after association: deduplication would shift repeated per-lot values.
+function datedValues(raw: Record<string, unknown>, dateField: string, timeField: string): string[] {
+  const dates = inLanguage(raw[dateField]);
+  const times = inLanguage(raw[timeField]);
+  return dates.map((value, i) => {
+    const date = isoDate(value);
+    if (!date) return '';
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})?$/.test(value)) return value;
+    const time = times.length === dates.length ? times[i] : undefined;
+    return time && /^\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})?$/.test(time) ? `${date}T${time}` : date;
+  });
+}
+
+const DEADLINE_FIELDS = {
+  tenders: ['deadline-receipt-tender-date-lot', 'deadline-receipt-tender-time-lot'],
+  requestsToParticipate: ['deadline-receipt-request-date-lot', 'deadline-receipt-request-time-lot'],
+  questions: ['deadline-date-lot', 'deadline-time-lot'],
+  additionalInformation: ['deadline-receipt-answers-date-lot', 'deadline-receipt-answers-time-lot'],
+} as const;
+
+function allDeadlines(raw: Record<string, unknown>): z.infer<typeof deadlines> {
+  return {
+    tenders: unique(datedValues(raw, ...DEADLINE_FIELDS.tenders), Infinity),
+    requestsToParticipate: unique(datedValues(raw, ...DEADLINE_FIELDS.requestsToParticipate), Infinity),
+    questions: unique(datedValues(raw, ...DEADLINE_FIELDS.questions), Infinity),
+    additionalInformation: unique(datedValues(raw, ...DEADLINE_FIELDS.additionalInformation), Infinity),
+  };
+}
+
+function urls(value: unknown): string[] {
+  return unique(inLanguage(value).filter(value => {
+    try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
+  }), Infinity);
+}
+
+function danishPdf(raw: Record<string, unknown>): string | null {
+  const links = raw.links as { pdf?: { DAN?: unknown } } | undefined;
+  return urls(links?.pdf?.DAN)[0] ?? null;
+}
+
+function lots(raw: Record<string, unknown>) {
+  const ids = inLanguage(raw['identifier-lot']);
+  const at = (values: string[], index: number) => values.length === ids.length ? values[index] ?? null : null;
+  return ids.map((id, i) => {
+    const lotDeadlines = (fields: readonly [string, string]) => {
+      const value = at(datedValues(raw, ...fields), i);
+      return value ? [value] : [];
+    };
+    const lotLinks = (field: string) => urls(at(inLanguage(raw[field]), i));
+    return {
+      id,
+      title: at(inLanguage(raw['title-lot']), i),
+      deadlines: {
+        tenders: lotDeadlines(DEADLINE_FIELDS.tenders),
+        requestsToParticipate: lotDeadlines(DEADLINE_FIELDS.requestsToParticipate),
+        questions: lotDeadlines(DEADLINE_FIELDS.questions),
+        additionalInformation: lotDeadlines(DEADLINE_FIELDS.additionalInformation),
+      },
+      documentsLinks: lotLinks('document-url-lot'),
+      submissionLinks: lotLinks('submission-url-lot'),
+    };
+  });
+}
+
 function toNotice(raw: Record<string, unknown>, today: string): z.infer<typeof notice> {
   const number = clean(raw['publication-number'], 20);
   return {
@@ -177,8 +267,18 @@ function toNotice(raw: Record<string, unknown>, today: string): z.infer<typeof n
     winners: unique(inLanguage(raw['winner-name']), 20),
     awardedValue: decimalString(first(raw['result-value-notice'])),
     awardedCurrency: first(raw['result-value-cur-notice']),
-    cpv: unique(inLanguage(raw['classification-cpv']), 10),
-    placeOfPerformance: unique(inLanguage(raw['place-of-performance']), 10),
+    buyerContact: {
+      emails: unique([...inLanguage(raw['organisation-email-buyer']), ...inLanguage(raw['touchpoint-email-buyer'])], Infinity),
+      phones: unique([...inLanguage(raw['organisation-tel-buyer']), ...inLanguage(raw['touchpoint-tel-buyer'])], Infinity),
+      websites: urls([...inLanguage(raw['organisation-internet-address-buyer']), ...inLanguage(raw['touchpoint-internet-address-buyer'])]),
+    },
+    deadlines: allDeadlines(raw),
+    documentsLinks: urls(raw['document-url-lot']),
+    submissionLinks: urls(raw['submission-url-lot']),
+    procedureType: first(raw['procedure-type']),
+    pdfLinkDa: danishPdf(raw),
+    cpv: unique(inLanguage(raw['classification-cpv']), Infinity),
+    placeOfPerformance: unique(inLanguage(raw['place-of-performance']), Infinity),
     link: `https://ted.europa.eu/da/notice/-/detail/${encodeURIComponent(number)}`,
   };
 }
@@ -231,10 +331,11 @@ export async function getTender(client: UpstreamClient, input: { publicationNumb
   return {
     ...toNotice(raw, today),
     noticeType: first(raw['notice-type']),
-    procedureType: first(raw['procedure-type']),
     contractNature: first(raw['contract-nature-main-proc']),
     description: first(raw['description-proc']) ?? first(raw['description-lot']),
-    lotTitles: unique(inLanguage(raw['title-lot']), 30),
+    lotTitles: unique(inLanguage(raw['title-lot']), Infinity),
+    lots: lots(raw),
+    lotDataNote: 'TED supplies separate arrays in notice order, without lot keys. Only arrays matching the lot count are associated; other values remain in the notice-level lists. Verify lot associations in the original notice.',
     winnerIds: unique(inLanguage(raw['winner-identifier']), 50),
     winnerCountries: unique(inLanguage(raw['winner-country']), 50),
     tenderValues,

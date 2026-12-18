@@ -1,0 +1,207 @@
+[
+  {
+    "place-of-performance": [
+      "DK022",
+      "DNK",
+      "DK022",
+      "DK022",
+      "DNK",
+      "DNK"
+    ],
+    "title-proc": {
+      "dan": "Rengøringsservice - NEG"
+    },
+    "publication-number": "881763-2026",
+    "submission-url-lot": [
+      "https://www.ethics.dk/ethics/eo#/4f594def-a35a-4d49-af09-c4a1862b51f1/homepage",
+      "https://www.ethics.dk/ethics/eo#/4f594def-a35a-4d49-af09-c4a1862b51f1/homepage"
+    ],
+    "deadline-receipt-request-time-lot": [
+      "13:00:00Z",
+      "13:00:00Z"
+    ],
+    "document-url-lot": [
+      "https://www.ethics.dk/ethics/eo#/4f594def-a35a-4d49-af09-c4a1862b51f1/publicMaterial",
+      "https://www.ethics.dk/ethics/eo#/4f594def-a35a-4d49-af09-c4a1862b51f1/publicMaterial",
+      "https://www.ethics.dk/ethics/eo#/4f594def-a35a-4d49-af09-c4a1862b51f1/publicMaterial"
+    ],
+    "organisation-tel-buyer": [
+      "+45 00000000"
+    ],
+    "procedure-type": "restricted",
+    "classification-cpv": [
+      "90000000",
+      "90910000",
+      "90911100",
+      "90000000",
+      "90000000",
+      "90910000",
+      "90911100",
+      "90910000",
+      "90911100"
+    ],
+    "buyer-name": {
+      "dan": [
+        "NEG"
+      ]
+    },
+    "links": {
+      "pdf": {
+        "DAN": "https://ted.europa.eu/da/notice/881763-2026/pdf"
+      }
+    },
+    "identifier-lot": [
+      "LOT-0001",
+      "LOT-0002"
+    ],
+    "title-lot": {
+      "dan": [
+        "Delaftale 1: Holbæk",
+        "Delaftale 2: Kalundborg"
+      ]
+    },
+    "deadline-receipt-request-date-lot": [
+      "2027-01-22Z",
+      "2027-01-22Z"
+    ],
+    "organisation-email-buyer": [
+      "procurement@example.org"
+    ]
+  },
+  {
+    "place-of-performance": [
+      "anyw",
+      "anyw",
+      "anyw",
+      "anyw"
+    ],
+    "deadline-receipt-tender-date-lot": [
+      "2027-01-18Z",
+      "2027-01-18Z",
+      "2027-01-18Z"
+    ],
+    "title-proc": {
+      "dan": "Indkøb af åbne- og lukkede kuvøser - reservedele og tilbehør"
+    },
+    "publication-number": "884087-2026",
+    "submission-url-lot": [
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B=",
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B=",
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B="
+    ],
+    "document-url-lot": [
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B=",
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B=",
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B="
+    ],
+    "organisation-internet-address-buyer": [
+      "https://www.regionsyddanmark.dk"
+    ],
+    "organisation-tel-buyer": [
+      "+45 00000000"
+    ],
+    "deadline-receipt-tender-time-lot": [
+      "11:00:00Z",
+      "11:00:00Z",
+      "11:00:00Z"
+    ],
+    "procedure-type": "open",
+    "classification-cpv": [
+      "33152000",
+      "33152000",
+      "33152000",
+      "33152000"
+    ],
+    "buyer-name": {
+      "dan": [
+        "Region Syddanmark"
+      ]
+    },
+    "links": {
+      "pdf": {
+        "DAN": "https://ted.europa.eu/da/notice/884087-2026/pdf"
+      }
+    },
+    "identifier-lot": [
+      "LOT-0001",
+      "LOT-0002",
+      "LOT-0003"
+    ],
+    "title-lot": {
+      "dan": [
+        "Comman Material",
+        "Indkøb af åbne kuvøser - reservedele og tilbehør",
+        "Indkøb af lukkede kuvøser - reservedele og tilbehør"
+      ]
+    },
+    "organisation-email-buyer": [
+      "procurement@example.org"
+    ]
+  },
+  {
+    "place-of-performance": [
+      "anyw",
+      "anyw"
+    ],
+    "deadline-receipt-tender-date-lot": [
+      "2027-02-01Z"
+    ],
+    "title-proc": {
+      "dan": "Udbud af rammeaftale vedrørende chartring af fly til udlandsfængsler i Kosovo"
+    },
+    "publication-number": "884635-2026",
+    "deadline-date-lot": [
+      "2027-01-20Z"
+    ],
+    "submission-url-lot": [
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=450123&TID=200411111&B="
+    ],
+    "document-url-lot": [
+      "https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=450123&TID=200411111&B="
+    ],
+    "organisation-internet-address-buyer": [
+      "https://xn--danmarksfngsler-5lb.dk/"
+    ],
+    "organisation-tel-buyer": [
+      "+45 00000000"
+    ],
+    "deadline-receipt-tender-time-lot": [
+      "11:00:00Z"
+    ],
+    "procedure-type": "open",
+    "deadline-time-lot": [
+      "22:30:00Z"
+    ],
+    "classification-cpv": [
+      "60000000",
+      "34711300",
+      "60400000",
+      "60424000",
+      "60000000",
+      "34711300",
+      "60400000",
+      "60424000"
+    ],
+    "buyer-name": {
+      "dan": [
+        "Styrelsen for Danmarks Fængsler"
+      ]
+    },
+    "links": {
+      "pdf": {
+        "DAN": "https://ted.europa.eu/da/notice/884635-2026/pdf"
+      }
+    },
+    "identifier-lot": [
+      "LOT-0000"
+    ],
+    "title-lot": {
+      "dan": [
+        "Udbud af rammeaftale vedrørende chartring af fly til udlandsfængsler i Kosovo"
+      ]
+    },
+    "organisation-email-buyer": [
+      "procurement@example.org"
+    ]
+  }
+]
