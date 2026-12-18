@@ -101,7 +101,7 @@ describe('against a local source (real sockets)', () => {
       maxAttempts: 1,
     });
     await expect(client.graphql('CVR/v2', 'query { CVR_Navn(first: 1) { nodes { vaerdi } } }', {})).resolves.toEqual({ CVR_Navn: { nodes: [] } });
-    expect(seen[0]).toBe(`POST /CVR/v2?apiKey=${TEST_KEY} mcp-server-denmark-public-data/0.1.1`);
+    expect(seen[0]).toBe(`POST /CVR/v2?apiKey=${TEST_KEY} mcp-server-denmark-public-data/0.1.2`);
     await expect(client.get('dmi', '/x')).rejects.toThrow('DMI request timed out after 200 ms (GET).');
   });
 });

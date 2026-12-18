@@ -144,6 +144,26 @@ describe('dkdata_property', () => {
     expect([...paths].sort()).toEqual(['/BBR/v2', '/DAR/v2', '/MAT/v2', '/VUR/v2']);
   });
 
+  it('asks for what is valid now in both time dimensions, as Datafordeler requires for current data', async () => {
+    // Without registreringstid Datafordeler answers every registration of an address, so one address came back several
+    // times and a property by text found "2 addresses". CVR is the only register without the argument.
+    const { gw, fetchImpl } = gateway(routes());
+    await gw.callTool('property', { addressId: ADDRESS_ID });
+    for (const call of fetchImpl.mock.calls) {
+      const url = new URL(String(call[0]));
+      if (url.pathname === '/VUR/v2') continue;
+      const body = JSON.parse(String((call[1] as RequestInit).body)) as { query: string };
+      expect(body.query, url.pathname).toContain('registreringstid: $t, virkningstid: $t');
+    }
+  });
+
+  it('takes an address once when Datafordeler answers several registrations of it', async () => {
+    const { gw } = gateway(routes({ 'graphql DAR_Husnummer': gql('DAR_Husnummer', [HOUSE, { ...HOUSE }]) }));
+    const result = await gw.callTool('property', { address: 'Eksempelvej 12, 8000 Aarhus C' });
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({ address: { addressId: ADDRESS_ID } });
+  });
+
   it('takes an address as text when it gives exactly one', async () => {
     const { gw } = gateway(routes());
     expect((await gw.callTool('property', { address: 'Eksempelvej 12, 8000 Aarhus C' })).structuredContent).toMatchObject({
