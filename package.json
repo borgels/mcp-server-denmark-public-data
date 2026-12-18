@@ -1,6 +1,6 @@
 {
   "name": "mcp-server-denmark-public-data",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "mcpName": "io.github.borgels/mcp-server-denmark-public-data",
   "description": "Unofficial MCP server for Danish public data: companies (CVR), addresses and buildings, EU tenders, Statistics Denmark, DMI weather and electricity prices.",
   "type": "module",

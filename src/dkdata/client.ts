@@ -15,6 +15,7 @@ import { USER_AGENT } from '../version.js';
  */
 export const SOURCES = {
   datafordeler: { label: 'Datafordeler', baseUrl: 'https://graphql.datafordeler.dk' },
+  udbud: { label: 'udbud.dk', baseUrl: 'https://udbud.dk' },
   ted: { label: 'TED', baseUrl: 'https://api.ted.europa.eu' },
   dst: { label: 'Statistics Denmark', baseUrl: 'https://api.statbank.dk' },
   dmi: { label: 'DMI', baseUrl: 'https://opendataapi.dmi.dk' },
@@ -71,7 +72,7 @@ export type QueryValue = string | number | boolean | null | undefined;
  */
 export interface UpstreamClient {
   get<T>(source: Exclude<SourceId, 'datafordeler'>, path: string, query?: Record<string, QueryValue>): Promise<T>;
-  search<T>(source: 'ted' | 'dst', path: string, body: unknown): Promise<T>;
+  search<T>(source: 'ted' | 'dst' | 'udbud', path: string, body: unknown): Promise<T>;
   /** One GraphQL query against a Datafordeler service ("CVR/v2"): the `data` object of the answer. */
   graphql<T>(service: string, query: string, variables: Record<string, unknown>): Promise<T>;
 }
@@ -192,7 +193,7 @@ export class DkdataClient implements UpstreamClient {
     return this.request<T>(source, 'GET', this.url(source, path, query));
   }
 
-  async search<T>(source: 'ted' | 'dst', path: string, body: unknown): Promise<T> {
+  async search<T>(source: 'ted' | 'dst' | 'udbud', path: string, body: unknown): Promise<T> {
     return this.request<T>(source, 'POST', this.url(source, path), body);
   }
 

@@ -23,6 +23,7 @@ import {
   propertyOutputShape,
   SERVICES,
 } from '../dkdata/property/property.js';
+import { searchNationalTenders, nationalTendersInputShape, nationalTendersOutputShape } from '../dkdata/udbud/tenders.js';
 import { getTender, searchTenders, tenderInputShape, tenderOutputShape, tendersInputShape, tendersOutputShape } from '../dkdata/ted/tenders.js';
 import {
   adjustByIndex,
@@ -174,7 +175,8 @@ export const DKDATA_TOOLS: ToolDefinition[] = [
     description:
       'Find public tenders in the EU\'s tender journal (TED): open tenders you can still bid on, or contract awards with ' +
       'winners and values. Filter by words, CPV codes, buyer country (default Denmark), region and dates. Newest first. ' +
-      'Tenders below the EU thresholds are only on udbud.dk and are not included.',
+      'Includes all deadlines, buyer contact channels, CPV codes, procedure, documents and submission links, and a Danish PDF link when supplied. ' +
+      'For national notices below EU thresholds use dkdata_national_tenders.',
     inputShape: tendersInputShape,
     outputShape: tendersOutputShape,
     annotations: READ_TOOL_ANNOTATIONS,
@@ -188,8 +190,9 @@ export const DKDATA_TOOLS: ToolDefinition[] = [
     name: 'dkdata_tender',
     title: 'One public tender',
     description:
-      'One notice in TED by its publication number: buyer, title, description, lots, deadline, estimated value and, for a ' +
-      'contract award, each winner with the value.',
+      'One TED notice: buyer contact channels, all deadlines, documents and submission links, CPV codes, procedure, ' +
+      'place of performance, Danish PDF link, description, lot identifiers and independent lot titles. Deadlines and links are notice-level lists without lot associations. ' +
+      'Award notices include independent lists of winners, identifiers, values and dates; they are not paired.',
     inputShape: tenderInputShape,
     outputShape: tenderOutputShape,
     annotations: READ_TOOL_ANNOTATIONS,
@@ -198,6 +201,21 @@ export const DKDATA_TOOLS: ToolDefinition[] = [
     upstream: [read('ted', 'POST', '/v3/notices/search')],
     functions: [],
     handler: async (client, input) => getTender(client, input),
+  }),
+  defineTool({
+    name: 'dkdata_national_tenders',
+    title: 'National public tenders',
+    description: 'Search public national notices on udbud.dk, including notices below EU thresholds and procurement plans. ' +
+      'Returns compact summaries with buyer, CPV label, dates, value and notice link. Newest first. ' +
+      'These summaries do not expose buyer contact channels, documents or submission links; follow the notice link. For EU notices use dkdata_tenders.',
+    inputShape: nationalTendersInputShape,
+    outputShape: nationalTendersOutputShape,
+    annotations: READ_TOOL_ANNOTATIONS,
+    returnsUpstreamContent: true,
+    summary: 'National notices found.',
+    upstream: [read('udbud', 'POST', '/soegning/public/soegeresultat')],
+    functions: [],
+    handler: async (client, input) => searchNationalTenders(client, input),
   }),
   defineTool({
     name: 'dkdata_index_adjust',

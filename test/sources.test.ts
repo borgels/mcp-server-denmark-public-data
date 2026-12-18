@@ -1,5 +1,6 @@
 // The open sources (TED, Statistics Denmark, DMI, Energi Data Service) against stubs in the shape of their real answers
 // (recorded 15.12.2026 and cut down). No network in CI.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decimalString, safeWords, tendersQuery } from '../src/dkdata/ted/tenders.js';
 import { dstPeriod, hundredths } from '../src/dkdata/dst/statistics.js';
@@ -61,6 +62,12 @@ describe('TED', () => {
           buyerCity: 'Eksempelby',
           published: '2026-12-01',
           deadline: null,
+          deadlines: { tenders: [], requestsToParticipate: [], additionalInformation: [], marketConsultationAnswers: [] },
+          buyerContact: { emails: [], phones: [], websites: [] },
+          documentsLinks: [],
+          submissionLinks: [],
+          procedureType: null,
+          pdfLinkDa: null,
           estimatedValue: null,
           currency: null,
           winners: ['Vognmand A/S'],
@@ -93,12 +100,182 @@ describe('TED', () => {
     );
   });
 
+  // Recorded 18 December 2026; contacts anonymised, unused link languages removed.
+  const actionable = JSON.parse(readFileSync(new URL('./fixtures/ted-actionable.json', import.meta.url), 'utf8')) as Array<Record<string, unknown>>;
+
+  it('provides action fields in one list call and requests no person-name fields', async () => {
+    const { gw, fetchImpl } = gateway({
+      'POST /v3/notices/search': (request: SeenRequest) => {
+        const fields = request.body?.fields as string[];
+        expect(fields).toEqual(expect.arrayContaining([
+          'document-url-lot', 'submission-url-lot', 'deadline-date-lot', 'deadline-receipt-answers-date-lot',
+          'organisation-email-buyer', 'organisation-tel-buyer', 'organisation-internet-address-buyer',
+          'touchpoint-email-buyer', 'touchpoint-tel-buyer', 'touchpoint-internet-address-buyer', 'links',
+        ]));
+        expect(fields.some(f => /person|contact-point|touchpoint-name/.test(f))).toBe(false);
+        return { body: { notices: actionable, totalNoticeCount: 3 } };
+      },
+    });
+    const result = await gw.callTool('tenders', {});
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const rows = ((result.structuredContent as Record<string, unknown> | undefined)?.notices) as Array<Record<string, unknown>>;
+    expect(rows[0]).toMatchObject({
+      deadlines: { requestsToParticipate: ['2027-01-22T13:00:00Z'] },
+      procedureType: 'restricted',
+      buyerContact: { emails: ['procurement@example.org'], phones: ['+45 00000000'] },
+      pdfLinkDa: 'https://ted.europa.eu/da/notice/881763-2026/pdf',
+    });
+    expect(rows[2]).toMatchObject({
+      deadlines: { tenders: ['2027-02-01T11:00:00Z'], additionalInformation: ['2027-01-20T22:30:00Z'], marketConsultationAnswers: [] },
+      cpv: ['60000000', '34711300', '60400000', '60424000'],
+      documentsLinks: ['https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=450123&TID=200411111&B='],
+      submissionLinks: ['https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=450123&TID=200411111&B='],
+    });
+    expect(rows[0]).not.toHaveProperty('lots');
+  });
+
+  it('keeps lot titles, deadlines and links unpaired for matching and unequal arrays', async () => {
+    const route = (raw: unknown) => gateway({ 'POST /v3/notices/search': { body: { notices: [raw] } } });
+    const aligned = route(actionable[1]);
+    const result = await aligned.gw.callTool('tender', { publicationNumber: '884087-2026' });
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    const rows = ((result.structuredContent as Record<string, unknown> | undefined)?.lots) as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(3);
+    expect(rows).toEqual(['LOT-0001', 'LOT-0002', 'LOT-0003'].map(id => ({ id, title: null })));
+    expect(result.structuredContent).toMatchObject({
+      lotTitles: ['Comman Material', 'Indkøb af åbne kuvøser - reservedele og tilbehør', 'Indkøb af lukkede kuvøser - reservedele og tilbehør'],
+      deadlines: { tenders: ['2027-01-18T11:00:00Z'] },
+      documentsLinks: ['https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B='],
+    });
+    const uneven = await route(actionable[0]).gw.callTool('tender', { publicationNumber: '881763-2026' });
+    expect(((uneven.structuredContent as Record<string, unknown> | undefined)?.lots)).toEqual([
+      { id: 'LOT-0001', title: null },
+      { id: 'LOT-0002', title: null },
+    ]);
+    expect(((uneven.structuredContent as Record<string, unknown> | undefined)?.documentsLinks)).toHaveLength(1);
+    expect(((uneven.structuredContent as Record<string, unknown> | undefined)?.deadlines)).toMatchObject({ requestsToParticipate: ['2027-01-22T13:00:00Z'] });
+  });
+
+  it('does not infer lot ownership from equal lengths when both values belong to the first lot', async () => {
+    // Both documents, submission channels and deadline rounds belong to LOT-0001;
+    // LOT-0002 has none. Search flattens them and loses that ownership information.
+    const raw = {
+      ...TED_NOTICE,
+      'identifier-lot': ['LOT-0001', 'LOT-0002'],
+      'title-lot': { dan: ['First lot', 'Second lot'] },
+      'document-url-lot': ['https://example.org/lot-1/specification', 'https://example.org/lot-1/appendix'],
+      'submission-url-lot': ['https://example.org/lot-1/round-1', 'https://example.org/lot-1/round-2'],
+      'deadline-receipt-tender-date-lot': ['2027-01-20Z', '2027-02-01Z'],
+      'deadline-receipt-request-date-lot': ['2027-01-01Z', '2027-01-02Z'],
+      'deadline-date-lot': ['2027-01-10Z', '2027-01-11Z'],
+      'deadline-receipt-answers-date-lot': ['2026-12-20Z', '2026-12-21Z'],
+    };
+    const { gw } = gateway({ 'POST /v3/notices/search': { body: { notices: [raw] } } });
+    const result = await gw.callTool('tender', { publicationNumber: '832597-2026' });
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({
+      lots: [{ id: 'LOT-0001', title: null }, { id: 'LOT-0002', title: null }],
+      lotTitles: ['First lot', 'Second lot'],
+      documentsLinks: raw['document-url-lot'],
+      submissionLinks: raw['submission-url-lot'],
+      deadlines: {
+        tenders: ['2027-01-20', '2027-02-01'],
+        requestsToParticipate: ['2027-01-01', '2027-01-02'],
+        additionalInformation: ['2027-01-10', '2027-01-11'],
+        marketConsultationAnswers: ['2026-12-20', '2026-12-21'],
+      },
+    });
+    expect(((result.structuredContent as Record<string, unknown> | undefined)?.lots)).toEqual([{ id: 'LOT-0001', title: null }, { id: 'LOT-0002', title: null }]);
+  });
+
+  it('handles multilingual contacts, all deadline categories, offsets and missing Danish PDFs', async () => {
+    const raw = {
+      ...TED_NOTICE,
+      'title-proc': { eng: 'English title', dan: 'Dansk titel' },
+      'organisation-email-buyer': ['procurement@example.org'],
+      'touchpoint-email-buyer': { mul: ['procurement@example.org', 'tenders@example.org'] },
+      'touchpoint-tel-buyer': ['+45 11111111'],
+      'touchpoint-internet-address-buyer': ['https://example.org/buyer', 'javascript:alert(1)'],
+      'organisation-person-buyer': ['Never return this person'],
+      'deadline-receipt-tender-date-lot': ['2027-02-01+01:00'],
+      'deadline-receipt-tender-time-lot': ['12:00:00+01:00'],
+      'deadline-receipt-answers-date-lot': ['2027-01-25Z'],
+      'deadline-receipt-answers-time-lot': ['10:00:00Z'],
+      'deadline-date-lot': ['2027-01-15Z'],
+      'deadline-time-lot': ['09:00:00Z'],
+      links: { pdf: { ENG: 'https://example.org/en.pdf' } },
+    };
+    const { gw } = gateway({ 'POST /v3/notices/search': { body: { notices: [raw] } } });
+    const result = await gw.callTool('tender', { publicationNumber: '832597-2026' });
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({
+      title: 'Dansk titel', pdfLinkDa: null, lots: [],
+      buyerContact: { emails: ['procurement@example.org', 'tenders@example.org'], phones: ['+45 11111111'], websites: ['https://example.org/buyer'] },
+      deadlines: { tenders: ['2027-02-01T12:00:00+01:00'], additionalInformation: ['2027-01-15T09:00:00Z'], marketConsultationAnswers: ['2027-01-25T10:00:00Z'] },
+    });
+    expect(JSON.stringify(result)).not.toContain('Never return this person');
+  });
+
+  it('preserves full upstream timestamps and does not pair unequal date/time arrays', async () => {
+    const raw = JSON.parse(readFileSync(new URL('./fixtures/ted-answers.json', import.meta.url), 'utf8'));
+    raw['deadline-receipt-tender-date-lot'] = ['2027-01-20Z', '2027-02-01Z'];
+    raw['deadline-receipt-tender-time-lot'] = ['10:00:00Z'];
+    delete raw['deadline-receipt-answers-time-lot'];
+    const { gw } = gateway({ 'POST /v3/notices/search': { body: { notices: [raw] } } });
+    const result = await gw.callTool('tenders', {});
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(((result.structuredContent as Record<string, unknown> | undefined)?.notices)).toEqual([expect.objectContaining({
+      deadlines: {
+        tenders: ['2027-01-20', '2027-02-01'],
+        requestsToParticipate: [], additionalInformation: [],
+        marketConsultationAnswers: ['2026-12-15T23:59:00+01:00'],
+      },
+    })]);
+  });
+
   it('never rounds an amount', () => {
     expect(decimalString('73500000.00')).toBe('73500000.00');
     expect(decimalString('16400000')).toBe('16400000.00');
     expect(decimalString('12.5')).toBe('12.50');
     expect(decimalString('12.555')).toBeNull();
     expect(decimalString('1e9')).toBeNull();
+  });
+});
+
+describe('udbud.dk', () => {
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/udbud-search.json', import.meta.url), 'utf8'));
+  it('searches national notices anonymously with labels, values, deadlines and links', async () => {
+    const { gw, fetchImpl } = gateway({
+      'POST /soegning/public/soegeresultat': (request: SeenRequest) => {
+        expect(request.host).toBe('udbud.dk');
+        expect(request.body).toMatchObject({ fritekstQuery: 'rådgivning', udbudStatusFilter: 'AKTIV', pagineringDto: { maksElementer: 3, retning: 'Desc' } });
+        return { body: fixture };
+      },
+    });
+    const result = await gw.callTool('national_tenders', { text: 'rådgivning', limit: 3 });
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.structuredContent).toMatchObject({ total: fixture.totaltAntalResultater,
+      notices: [expect.objectContaining({ currency: 'GBP', deadlines: [] }), expect.anything(), expect.objectContaining({
+        cpv: '79411100', cpvLabel: 'Rådgivning i forbindelse med virksomhedsudvikling',
+        published: '2026-12-18', estimatedValue: '675000.00', deadlines: ['2027-02-07T23:59:00+01:00'],
+        link: 'https://udbud.dk/detaljevisning?noticeId=f97f8a4b-795a-4ec9-b938-11f8ae637c10&noticeVersion=01&noticePublicationNumber=',
+      })],
+    });
+    expect(JSON.stringify(result)).not.toContain('beskrivelse');
+  });
+
+  it('supports inactive notices, missing fields and empty results', async () => {
+    const { gw } = gateway({ 'POST /soegning/public/soegeresultat': (request: SeenRequest) => {
+      expect(request.body?.udbudStatusFilter).toBe('ALLE');
+      return { body: { resultatElementDtoList: [{ noticeId: 'id', noticeVersion: '01', dataEn: { titel: 'Title' } }] } };
+    } });
+    const result = await gw.callTool('national_tenders', { includeInactive: true });
+    expect(result.isError, result.content[0]?.text).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({ total: null, notices: [expect.objectContaining({ title: 'Title', buyer: null, published: null, cpvLabel: null, deadlines: [] })] });
+    const empty = gateway({ 'POST /soegning/public/soegeresultat': { body: {} } });
+    expect((await empty.gw.callTool('national_tenders', {})).structuredContent).toMatchObject({ notices: [], total: null });
   });
 });
 

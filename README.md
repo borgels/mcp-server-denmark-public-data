@@ -20,8 +20,9 @@ No authority offers an MCP server of its own for these sources (checked December
 | `dkdata_company` | Is the company with this CVR number or P-number active? Its name, form, address, industry, employees, advertising protection and production units. | CVR via Datafordeler (`CVR/v2`) |
 | `dkdata_address` | What is the official spelling of this address, and which municipality is it in? | DAR via Datafordeler (`DAR/v2`) |
 | `dkdata_property` | What is at this address: buildings (use, year, areas, floors, roof, walls, heating), the parcel and the latest public valuation. | DAR, BBR (`BBR/v2`), Matriklen (`MAT/v2`), Ejendomsvurdering (`VUR/v2`) via Datafordeler |
-| `dkdata_tenders` | Which open tenders (or contract awards) match these words, CPV codes, region and dates? | TED Search API v3 |
-| `dkdata_tender` | One notice: buyer, description, lots, deadline, value and winners (TED's lists of winners, their ids, values and dates as given, not paired). | TED Search API v3 |
+| `dkdata_tenders` | Find matching EU tenders or awards, with buyer contact, all deadlines, CPV, documents and submission links in one call. | TED Search API v3 |
+| `dkdata_tender` | One TED notice with the list fields, description, lot identifiers, independent lot titles and award lists. | TED Search API v3 |
+| `dkdata_national_tenders` | Search national notices (including below EU thresholds) and procurement plans by words; buyer, CPV label, dates, value and notice link. | udbud.dk public website search |
 | `dkdata_index_adjust` | Adjust this amount by the net price, consumer price or construction cost index between two periods. | Statistics Denmark (PRIS04, PRIS01, BYG43) |
 | `dkdata_statistics_find` | Which Statbank tables are about this? | Statistics Denmark |
 | `dkdata_statistics_get` | Read figures from a Statbank table (at most 2,000 at a time). | Statistics Denmark |
@@ -34,7 +35,14 @@ What is left out, and why:
 
 - **Searching companies by name or industry.** Datafordeler's CVR service filters only on exact values, so a name search is not possible there; it needs the Danish Business Authority's system-to-system access, which also gives annual accounts. Not in this version.
 - **People, owners and the property owner register.** Personal data; not read.
-- **Tenders below the EU thresholds.** Only on udbud.dk, which has no documented API.
+
+### Tender results
+
+`dkdata_tenders` keeps rows compact by deduplicating notice-level lists. Each row includes `buyerContact` (independent email, phone and website lists), `deadlines` (`tenders`, `requestsToParticipate`, `additionalInformation` for requesting additional information/questions, BT-13, and `marketConsultationAnswers` for answers to a preliminary market consultation, BT-800), `documentsLinks`, `submissionLinks`, `cpv`, `procedureType`, `placeOfPerformance`, the TED `link` and `pdfLinkDa` when TED supplies a Danish PDF. The deadline field mappings follow [TED's field list](https://docs.ted.europa.eu/ODS/latest/reuse/field-list.html). Dates include time and offset when TED supplies matching date/time arrays. The existing `deadline` remains the next tender/participation date. TED Search returns CPV codes without labels, so no label table is bundled. No person-name or free-text contact-point fields are requested.
+
+`dkdata_tender` adds `lots` containing only identifiers and `title: null`. TED Search supplies separate arrays without explicit lot references: equal array lengths do not establish ownership. Titles remain in the independent `lotTitles` list; deduplicated deadlines and documents/submission links remain at notice level. No values are assigned to lots by position; `lotDataNote` explains this limitation. Check the original notice for lot associations before acting. Award lists are independent and are never paired by position.
+
+`dkdata_national_tenders` searches udbud.dk separately, with `text`, `limit` and `includeInactive`. The anonymous website search was verified on 18 December 2026; it includes below-threshold notices and procurement plans. Its summaries supply CPV labels but do not expose buyer contact, procurement documents or submission links. Follow the returned notice link for those details. These national IDs cannot be passed to the TED detail tool. The website endpoint is distinct from udbud.dk's registered system-provider API and may change with the website.
 
 ### Sources and terms
 
@@ -43,6 +51,7 @@ Every answer has a `source` field, so the attribution the terms ask for goes wit
 | Source | Access | Terms |
 |---|---|---|
 | Datafordeler (CVR, DAR, BBR, MAT, VUR) | Key of an IT system in Datafordeler's self-service; the key answers only from the IP addresses registered for it. | Free data; attribution. |
+| udbud.dk | Anonymous website search. | [Reuse permitted with source attribution](https://udbud.dk/hjaelp/hjaelpSystemudbydere); do not impair the service. |
 | TED | Anonymous. | Reuse of EU documents is free with attribution (Commission Decision 2011/833/EU). |
 | Statistics Denmark | Anonymous. | Free for commercial and non-commercial use with a source reference (CC BY 4.0). |
 | DMI | Anonymous. | CC BY 4.0. |
@@ -114,7 +123,7 @@ Configuration is read from the environment (see `.env.example`). Invalid numbers
 | `DKDATA_MAX_CONCURRENCY` | `4` | Maximum concurrent requests to the sources. |
 | `DKDATA_MAX_RESPONSE_BYTES` | `10485760` | Largest answer read (at most 100 MB). |
 
-Each source has one fixed host (`graphql.datafordeler.dk`, `api.ted.europa.eu`, `api.statbank.dk`, `opendataapi.dmi.dk`, `api.energidataservice.dk`); only a loopback address may replace one, for tests.
+Each source has one fixed host (`graphql.datafordeler.dk`, `api.ted.europa.eu`, `udbud.dk`, `api.statbank.dk`, `opendataapi.dmi.dk`, `api.energidataservice.dk`); only a loopback address may replace one, for tests.
 
 ### Access control
 
@@ -240,7 +249,7 @@ npm test
 npm run build
 ```
 
-The tests run without network: Datafordeler, TED, Statistics Denmark, DMI and Energi Data Service are stubs in the shape of their real answers. Datafordeler's GraphQL services answer only from the IP addresses registered for the key, so the queries follow Datafordeler's published schemas (`datafordeler.dk/GraphQLSchema/<register>.graphql`).
+The tests run without network: Datafordeler, TED, udbud.dk, Statistics Denmark, DMI and Energi Data Service are stubs in the shape of their real answers. Datafordeler's GraphQL services answer only from the IP addresses registered for the key, so the queries follow Datafordeler's published schemas (`datafordeler.dk/GraphQLSchema/<register>.graphql`).
 
 `test/conformance.test.ts` checks the baseline shared by all servers built from the template; change it in the template, never in a server.
 
