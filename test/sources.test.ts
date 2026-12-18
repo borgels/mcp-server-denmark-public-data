@@ -119,7 +119,7 @@ describe('TED', () => {
     const result = await gw.callTool('tenders', {});
     expect(result.isError, result.content[0]?.text).toBeUndefined();
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const rows = result.structuredContent?.notices as Array<Record<string, unknown>>;
+    const rows = ((result.structuredContent as Record<string, unknown> | undefined)?.notices) as Array<Record<string, unknown>>;
     expect(rows[0]).toMatchObject({
       deadlines: { requestsToParticipate: ['2027-01-22T13:00:00Z'] },
       procedureType: 'restricted',
@@ -140,7 +140,7 @@ describe('TED', () => {
     const aligned = route(actionable[1]);
     const result = await aligned.gw.callTool('tender', { publicationNumber: '884087-2026' });
     expect(result.isError, result.content[0]?.text).toBeUndefined();
-    const rows = result.structuredContent?.lots as Array<Record<string, unknown>>;
+    const rows = ((result.structuredContent as Record<string, unknown> | undefined)?.lots) as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(3);
     expect(rows).toEqual(['LOT-0001', 'LOT-0002', 'LOT-0003'].map(id => ({ id, title: null })));
     expect(result.structuredContent).toMatchObject({
@@ -149,12 +149,12 @@ describe('TED', () => {
       documentsLinks: ['https://eu.eu-supply.com/app/rfq/rwlentrance_s.asp?PID=464213&TID=200424384&B='],
     });
     const uneven = await route(actionable[0]).gw.callTool('tender', { publicationNumber: '881763-2026' });
-    expect(uneven.structuredContent?.lots).toEqual([
+    expect(((uneven.structuredContent as Record<string, unknown> | undefined)?.lots)).toEqual([
       { id: 'LOT-0001', title: null },
       { id: 'LOT-0002', title: null },
     ]);
-    expect(uneven.structuredContent?.documentsLinks).toHaveLength(1);
-    expect(uneven.structuredContent?.deadlines).toMatchObject({ requestsToParticipate: ['2027-01-22T13:00:00Z'] });
+    expect(((uneven.structuredContent as Record<string, unknown> | undefined)?.documentsLinks)).toHaveLength(1);
+    expect(((uneven.structuredContent as Record<string, unknown> | undefined)?.deadlines)).toMatchObject({ requestsToParticipate: ['2027-01-22T13:00:00Z'] });
   });
 
   it('does not infer lot ownership from equal lengths when both values belong to the first lot', async () => {
@@ -186,7 +186,7 @@ describe('TED', () => {
         marketConsultationAnswers: ['2026-12-20', '2026-12-21'],
       },
     });
-    expect(result.structuredContent?.lots).toEqual([{ id: 'LOT-0001', title: null }, { id: 'LOT-0002', title: null }]);
+    expect(((result.structuredContent as Record<string, unknown> | undefined)?.lots)).toEqual([{ id: 'LOT-0001', title: null }, { id: 'LOT-0002', title: null }]);
   });
 
   it('handles multilingual contacts, all deadline categories, offsets and missing Danish PDFs', async () => {
@@ -225,7 +225,7 @@ describe('TED', () => {
     const { gw } = gateway({ 'POST /v3/notices/search': { body: { notices: [raw] } } });
     const result = await gw.callTool('tenders', {});
     expect(result.isError, result.content[0]?.text).toBeUndefined();
-    expect(result.structuredContent?.notices).toEqual([expect.objectContaining({
+    expect(((result.structuredContent as Record<string, unknown> | undefined)?.notices)).toEqual([expect.objectContaining({
       deadlines: {
         tenders: ['2027-01-20', '2027-02-01'],
         requestsToParticipate: [], additionalInformation: [],
