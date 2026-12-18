@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2
+
+- `dkdata_property` finds an address given as text again. The DAR, BBR and
+  MAT queries now set `registreringstid` as well as `virkningstid`, as
+  Datafordeler requires for data valid now; with `virkningstid` alone it
+  answers every registration, so one address came back several times and was
+  refused as ambiguous. An address that still comes back more than once is
+  kept once.
+
 ## 0.1.1
 
 - `dkdata_address` and `dkdata_property` work again. Datafordeler no longer

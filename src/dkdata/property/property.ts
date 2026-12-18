@@ -118,15 +118,15 @@ export type PropertyAnswer = z.infer<z.ZodObject<typeof propertyOutputShape>>;
 
 const HOUSE_FIELDS = 'id_lokalId adgangsadressebetegnelse husnummertekst vejmidte status jordstykke';
 const ADDRESS_BY_TEXT = `query ($text: String!, $t: DafDateTime!) {
-  DAR_Husnummer(first: ${MAX_ADDRESSES * 2}, virkningstid: $t, where: { adgangsadressebetegnelse: { startsWith: $text } }) {
+  DAR_Husnummer(first: ${MAX_ADDRESSES * 2}, registreringstid: $t, virkningstid: $t, where: { adgangsadressebetegnelse: { startsWith: $text } }) {
     nodes { ${HOUSE_FIELDS} }
   }
 }`;
 const ADDRESS_BY_ID = `query ($id: String!, $t: DafDateTime!) {
-  DAR_Husnummer(first: 1, virkningstid: $t, where: { id_lokalId: { eq: $id } }) { nodes { ${HOUSE_FIELDS} } }
+  DAR_Husnummer(first: 1, registreringstid: $t, virkningstid: $t, where: { id_lokalId: { eq: $id } }) { nodes { ${HOUSE_FIELDS} } }
 }`;
 const BUILDINGS = `query ($id: String!, $t: DafDateTime!) {
-  BBR_Bygning(first: ${MAX_BUILDINGS + 1}, virkningstid: $t, where: { husnummer: { eq: $id } }) {
+  BBR_Bygning(first: ${MAX_BUILDINGS + 1}, registreringstid: $t, virkningstid: $t, where: { husnummer: { eq: $id } }) {
     nodes {
       byg007Bygningsnummer byg021BygningensAnvendelse byg026Opfoerelsesaar byg027OmTilbygningsaar
       byg038SamletBygningsareal byg039BygningensSamledeBoligAreal byg040BygningensSamledeErhvervsAreal
@@ -136,12 +136,12 @@ const BUILDINGS = `query ($id: String!, $t: DafDateTime!) {
   }
 }`;
 const PARCEL = `query ($id: String!, $t: DafDateTime!) {
-  MAT_Jordstykke(first: 1, virkningstid: $t, where: { id_lokalId: { eq: $id } }) {
+  MAT_Jordstykke(first: 1, registreringstid: $t, virkningstid: $t, where: { id_lokalId: { eq: $id } }) {
     nodes { matrikelnummer ejerlavLokalId registreretAreal vejareal samletFastEjendomLokalId }
   }
 }`;
 const DISTRICT = `query ($id: String!, $t: DafDateTime!) {
-  MAT_Ejerlav(first: 1, virkningstid: $t, where: { id_lokalId: { eq: $id } }) { nodes { ejerlavsnavn ejerlavskode } }
+  MAT_Ejerlav(first: 1, registreringstid: $t, virkningstid: $t, where: { id_lokalId: { eq: $id } }) { nodes { ejerlavsnavn ejerlavskode } }
 }`;
 const VALUATION_REFS = `query ($bfe: Long!) {
   VUR_BFEKrydsreference(first: 50, where: { BFEnummer: { eq: $bfe } }) { nodes { fkEjendomsvurderingID } }
@@ -182,8 +182,17 @@ function match(node: Record<string, unknown>): AddressMatch {
   };
 }
 
+/**
+ * The addresses that exist, each once. Every query asks for registreringstid and virkningstid both, so Datafordeler
+ * answers one registration per address; should it still answer several, the first of each id is kept.
+ */
 function current(list: unknown[]): Array<Record<string, unknown>> {
-  return (list as Array<Record<string, unknown>>).filter(n => n && typeof n.id_lokalId === 'string' && !GONE_ADDRESS.has(clean(n.status, 4)));
+  const seen = new Set<string>();
+  return (list as Array<Record<string, unknown>>).filter(n => {
+    if (!n || typeof n.id_lokalId !== 'string' || GONE_ADDRESS.has(clean(n.status, 4)) || seen.has(n.id_lokalId)) return false;
+    seen.add(n.id_lokalId);
+    return true;
+  });
 }
 
 async function addressesStartingWith(client: UpstreamClient, text: string, t: string): Promise<Array<Record<string, unknown>>> {
