@@ -1,5 +1,5 @@
 Tender fixtures were recorded from the anonymous public endpoints on 18 December 2026. Tests make no network calls.
 
 - `ted-actionable.json`: TED Search API v3, `publication-number IN (884635-2026 884087-2026 881763-2026)`, with the action fields requested by the adapter. Buyer emails and phone numbers are replaced with example channels; unused link formats and languages are removed. Multilingual objects, repeated values, array order and differing array lengths are retained.
-- `ted-answers.json`: TED Search API v3, `publication-number=817422-2026`, projected to publication number and additional-information deadline date/time. The date field itself contains a timestamp in this real response.
+- `ted-answers.json`: TED Search API v3, `publication-number=817422-2026`, projected to publication number and preliminary market consultation answers deadline date/time (BT-800). The date field itself contains a timestamp in this real response.
 - `udbud-search.json`: `POST https://udbud.dk/soegning/public/soegeresultat`, active notices, first page, three rows, sorted by publication date descending. Description text is removed; Danish/English summaries, IDs, pagination and result count are retained. The response includes a procurement plan and two below-threshold notices.

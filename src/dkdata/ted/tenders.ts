@@ -43,8 +43,8 @@ export const tendersInputShape = {
 const deadlines = z.strictObject({
   tenders: z.array(z.string()),
   requestsToParticipate: z.array(z.string()),
-  questions: z.array(z.string()),
-  additionalInformation: z.array(z.string()),
+  additionalInformation: z.array(z.string()).describe('BT-13: deadline for requesting additional information/questions.'),
+  marketConsultationAnswers: z.array(z.string()).describe('BT-800: deadline for answers to a preliminary market consultation.'),
 }).describe('All dates supplied by TED, including time and offset when unambiguously paired.');
 
 const notice = z.strictObject({
@@ -86,15 +86,12 @@ export const tenderOutputShape = {
   noticeType: z.string().nullable(),
   contractNature: z.string().nullable(),
   description: z.string().nullable(),
-  lotTitles: z.array(z.string()),
+  lotTitles: z.array(z.string()).describe('Independent lot titles; not paired with lot identifiers.'),
   lots: z.array(z.strictObject({
     id: z.string(),
-    title: z.string().nullable(),
-    deadlines,
-    documentsLinks: z.array(z.string()),
-    submissionLinks: z.array(z.string()),
+    title: z.string().nullable().describe('Null because TED Search supplies no explicit association with the lot identifier.'),
   })),
-  lotDataNote: z.string().describe('TED returns separate arrays. Lot fields are associated only when their cardinality matches the lot identifiers; otherwise consult the notice-level lists and original notice.'),
+  lotDataNote: z.string().describe('TED Search returns independent lists without explicit lot references. Consult the original notice for associations.'),
   winnerIds: z.array(z.string()).describe('The winners\' identifiers (such as CVR numbers), as TED lists them. TED does not pair them with `winners`, so the order says nothing.'),
   winnerCountries: z.array(z.string()).describe('The winners\' countries, as TED lists them (not paired with `winners`).'),
   tenderValues: z.array(z.strictObject({ value: z.string(), currency: z.string().nullable() })).describe('The values of the winning tenders, decimal strings, as TED lists them (not paired with `winners`). The currency is given only when TED gives one for all of them.'),
@@ -189,7 +186,7 @@ function deadline(raw: Record<string, unknown>, today: string): string | null {
   return dates.find(d => d >= today) ?? dates[dates.length - 1] ?? null;
 }
 
-// Keep raw positions until after association: deduplication would shift repeated per-lot values.
+// Combine matching date/time arrays before deduplicating the notice-level deadlines.
 function datedValues(raw: Record<string, unknown>, dateField: string, timeField: string): string[] {
   const dates = inLanguage(raw[dateField]);
   const times = inLanguage(raw[timeField]);
@@ -205,16 +202,16 @@ function datedValues(raw: Record<string, unknown>, dateField: string, timeField:
 const DEADLINE_FIELDS = {
   tenders: ['deadline-receipt-tender-date-lot', 'deadline-receipt-tender-time-lot'],
   requestsToParticipate: ['deadline-receipt-request-date-lot', 'deadline-receipt-request-time-lot'],
-  questions: ['deadline-date-lot', 'deadline-time-lot'],
-  additionalInformation: ['deadline-receipt-answers-date-lot', 'deadline-receipt-answers-time-lot'],
+  additionalInformation: ['deadline-date-lot', 'deadline-time-lot'],
+  marketConsultationAnswers: ['deadline-receipt-answers-date-lot', 'deadline-receipt-answers-time-lot'],
 } as const;
 
 function allDeadlines(raw: Record<string, unknown>): z.infer<typeof deadlines> {
   return {
     tenders: unique(datedValues(raw, ...DEADLINE_FIELDS.tenders), Infinity),
     requestsToParticipate: unique(datedValues(raw, ...DEADLINE_FIELDS.requestsToParticipate), Infinity),
-    questions: unique(datedValues(raw, ...DEADLINE_FIELDS.questions), Infinity),
     additionalInformation: unique(datedValues(raw, ...DEADLINE_FIELDS.additionalInformation), Infinity),
+    marketConsultationAnswers: unique(datedValues(raw, ...DEADLINE_FIELDS.marketConsultationAnswers), Infinity),
   };
 }
 
@@ -230,27 +227,8 @@ function danishPdf(raw: Record<string, unknown>): string | null {
 }
 
 function lots(raw: Record<string, unknown>) {
-  const ids = inLanguage(raw['identifier-lot']);
-  const at = (values: string[], index: number) => values.length === ids.length ? values[index] ?? null : null;
-  return ids.map((id, i) => {
-    const lotDeadlines = (fields: readonly [string, string]) => {
-      const value = at(datedValues(raw, ...fields), i);
-      return value ? [value] : [];
-    };
-    const lotLinks = (field: string) => urls(at(inLanguage(raw[field]), i));
-    return {
-      id,
-      title: at(inLanguage(raw['title-lot']), i),
-      deadlines: {
-        tenders: lotDeadlines(DEADLINE_FIELDS.tenders),
-        requestsToParticipate: lotDeadlines(DEADLINE_FIELDS.requestsToParticipate),
-        questions: lotDeadlines(DEADLINE_FIELDS.questions),
-        additionalInformation: lotDeadlines(DEADLINE_FIELDS.additionalInformation),
-      },
-      documentsLinks: lotLinks('document-url-lot'),
-      submissionLinks: lotLinks('submission-url-lot'),
-    };
-  });
+  // Equal list lengths do not establish which lot owns a value, including a title.
+  return unique(inLanguage(raw['identifier-lot']), Infinity).map(id => ({ id, title: null }));
 }
 
 function toNotice(raw: Record<string, unknown>, today: string): z.infer<typeof notice> {
@@ -335,7 +313,7 @@ export async function getTender(client: UpstreamClient, input: { publicationNumb
     description: first(raw['description-proc']) ?? first(raw['description-lot']),
     lotTitles: unique(inLanguage(raw['title-lot']), Infinity),
     lots: lots(raw),
-    lotDataNote: 'TED supplies separate arrays in notice order, without lot keys. Only arrays matching the lot count are associated; other values remain in the notice-level lists. Verify lot associations in the original notice.',
+    lotDataNote: 'TED Search supplies independent lists without explicit lot references. Titles, deadlines and links remain unpaired at notice level, even when list lengths match. Consult the original notice for lot associations.',
     winnerIds: unique(inLanguage(raw['winner-identifier']), 50),
     winnerCountries: unique(inLanguage(raw['winner-country']), 50),
     tenderValues,

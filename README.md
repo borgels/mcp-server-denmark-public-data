@@ -21,7 +21,7 @@ No authority offers an MCP server of its own for these sources (checked December
 | `dkdata_address` | What is the official spelling of this address, and which municipality is it in? | DAR via Datafordeler (`DAR/v2`) |
 | `dkdata_property` | What is at this address: buildings (use, year, areas, floors, roof, walls, heating), the parcel and the latest public valuation. | DAR, BBR (`BBR/v2`), Matriklen (`MAT/v2`), Ejendomsvurdering (`VUR/v2`) via Datafordeler |
 | `dkdata_tenders` | Find matching EU tenders or awards, with buyer contact, all deadlines, CPV, documents and submission links in one call. | TED Search API v3 |
-| `dkdata_tender` | One TED notice with the list fields, description, per-lot titles, deadlines and links, and independent award lists. | TED Search API v3 |
+| `dkdata_tender` | One TED notice with the list fields, description, lot identifiers, independent lot titles and award lists. | TED Search API v3 |
 | `dkdata_national_tenders` | Search national notices (including below EU thresholds) and procurement plans by words; buyer, CPV label, dates, value and notice link. | udbud.dk public website search |
 | `dkdata_index_adjust` | Adjust this amount by the net price, consumer price or construction cost index between two periods. | Statistics Denmark (PRIS04, PRIS01, BYG43) |
 | `dkdata_statistics_find` | Which Statbank tables are about this? | Statistics Denmark |
@@ -38,9 +38,9 @@ What is left out, and why:
 
 ### Tender results
 
-`dkdata_tenders` keeps rows compact by deduplicating notice-level lists. Each row includes `buyerContact` (independent email, phone and website lists), `deadlines` (tenders, requests to participate, questions, additional information), `documentsLinks`, `submissionLinks`, `cpv`, `procedureType`, `placeOfPerformance`, the TED `link` and `pdfLinkDa` when TED supplies a Danish PDF. Dates include time and offset when TED supplies matching date/time arrays. The existing `deadline` remains the next tender/participation date. TED Search returns CPV codes without labels, so no label table is bundled. No person-name or free-text contact-point fields are requested.
+`dkdata_tenders` keeps rows compact by deduplicating notice-level lists. Each row includes `buyerContact` (independent email, phone and website lists), `deadlines` (`tenders`, `requestsToParticipate`, `additionalInformation` for requesting additional information/questions, BT-13, and `marketConsultationAnswers` for answers to a preliminary market consultation, BT-800), `documentsLinks`, `submissionLinks`, `cpv`, `procedureType`, `placeOfPerformance`, the TED `link` and `pdfLinkDa` when TED supplies a Danish PDF. The deadline field mappings follow [TED's field list](https://docs.ted.europa.eu/ODS/latest/reuse/field-list.html). Dates include time and offset when TED supplies matching date/time arrays. The existing `deadline` remains the next tender/participation date. TED Search returns CPV codes without labels, so no label table is bundled. No person-name or free-text contact-point fields are requested.
 
-`dkdata_tender` adds `lots` with identifiers, titles, deadlines and documents/submission links. TED supplies separate arrays without lot keys: fields are associated in notice order only when the array length matches the lot count. Ambiguous values remain in the notice-level lists; `lotDataNote` explains this limitation. Check the original notice before acting. Award lists are independent and are never paired by position.
+`dkdata_tender` adds `lots` containing only identifiers and `title: null`. TED Search supplies separate arrays without explicit lot references: equal array lengths do not establish ownership. Titles remain in the independent `lotTitles` list; deduplicated deadlines and documents/submission links remain at notice level. No values are assigned to lots by position; `lotDataNote` explains this limitation. Check the original notice for lot associations before acting. Award lists are independent and are never paired by position.
 
 `dkdata_national_tenders` searches udbud.dk separately, with `text`, `limit` and `includeInactive`. The anonymous website search was verified on 18 December 2026; it includes below-threshold notices and procurement plans. Its summaries supply CPV labels but do not expose buyer contact, procurement documents or submission links. Follow the returned notice link for those details. These national IDs cannot be passed to the TED detail tool. The website endpoint is distinct from udbud.dk's registered system-provider API and may change with the website.
 
@@ -123,7 +123,7 @@ Configuration is read from the environment (see `.env.example`). Invalid numbers
 | `DKDATA_MAX_CONCURRENCY` | `4` | Maximum concurrent requests to the sources. |
 | `DKDATA_MAX_RESPONSE_BYTES` | `10485760` | Largest answer read (at most 100 MB). |
 
-Each source has one fixed host (`graphql.datafordeler.dk`, `api.ted.europa.eu`, `api.statbank.dk`, `opendataapi.dmi.dk`, `api.energidataservice.dk`); only a loopback address may replace one, for tests.
+Each source has one fixed host (`graphql.datafordeler.dk`, `api.ted.europa.eu`, `udbud.dk`, `api.statbank.dk`, `opendataapi.dmi.dk`, `api.energidataservice.dk`); only a loopback address may replace one, for tests.
 
 ### Access control
 

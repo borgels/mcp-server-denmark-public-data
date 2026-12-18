@@ -191,7 +191,7 @@ export const DKDATA_TOOLS: ToolDefinition[] = [
     title: 'One public tender',
     description:
       'One TED notice: buyer contact channels, all deadlines, documents and submission links, CPV codes, procedure, ' +
-      'place of performance, Danish PDF link, description and per-lot titles, deadlines and links where TED arrays can be associated. ' +
+      'place of performance, Danish PDF link, description, lot identifiers and independent lot titles. Deadlines and links are notice-level lists without lot associations. ' +
       'Award notices include independent lists of winners, identifiers, values and dates; they are not paired.',
     inputShape: tenderInputShape,
     outputShape: tenderOutputShape,

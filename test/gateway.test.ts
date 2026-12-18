@@ -194,7 +194,7 @@ describe('the key never leaves an instance', () => {
 describe('creating a gateway', () => {
   it('works without a key, and then only the Datafordeler tools are unavailable', async () => {
     const gw = createDkdataGateway({ fetchImpl: upstream, policy: {} });
-    expect(gw.tools).toHaveLength(12);
+    expect(gw.tools.map(tool => tool.name)).toEqual(dkdataToolCatalog.map(tool => tool.name));
     expect((await gw.callTool('property', { address: 'Eksempelvej 1' })).content[0]?.text).toMatch(/^Datafordeler key not configured/);
     expect((await gw.callTool('statistics_get', { table: 'ECHO' })).isError).toBeUndefined();
   });
